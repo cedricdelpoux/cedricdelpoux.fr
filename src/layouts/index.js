@@ -81,6 +81,8 @@ export default ({children, pageContext}) => {
         Technologies,
         SportStatsMonth,
         SportStatsYear,
+        // The documents already target the Next.js site, which renders it
+        SportHeatmap: () => null,
         // a: Link,
         h1: (props) => <Title as="h1" {...props} />,
         h2: (props) => <Title as="h2" {...props} />,
