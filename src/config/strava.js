@@ -258,6 +258,8 @@ exports.stravaOptions = {
     // listed activities already in the store
     streamsTypes: ["latlng"],
     withStreams: (activity) => preciseActivities.has(String(activity.id)),
+    // Large enough for the full-screen photo modal
+    withPhotos: 2048,
     extend: ({activity}) => transformStravaActivity(activity),
   },
   athlete: {
