@@ -54,28 +54,6 @@ jobs:
           key: next-${{ github.run_id }}
           restore-keys: next-
 
-      # The paths are part of the cache version, so the caches saved while
-      # they still held `.strava` only match this list. Remove this step once a
-      # cache with the list above exists on master.
-      - name: Restore the caches saved with the Strava store
-        if: steps.cache.outputs.cache-matched-key == ''
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .next/cache
-            .google-docs
-            .google-mymaps
-            .youtube
-            .strava
-            .strava-declutter
-            .strava-tiles
-            .activity-images
-          key: next-${{ github.run_id }}
-          restore-keys: next-
-
-      # A cache restored by the step above brings an old copy of the store
-      - run: rm -rf .strava
-
       # The Strava store lives in its own private repository, since a cache
       # expires and refetching the history takes days under the API rate limits
       - name: Check out the Strava store
