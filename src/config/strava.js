@@ -128,5 +128,7 @@ exports.stravaOptions = {
   activities: {
     streamsTypes: ["latlng"],
     withStreams: (activity) => preciseActivities.has(String(activity.id)),
+    // Large enough for the full-screen photo modal
+    withPhotos: 2048,
   },
 }
