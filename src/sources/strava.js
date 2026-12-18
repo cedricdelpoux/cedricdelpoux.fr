@@ -115,7 +115,8 @@ let loading
 const load = () => {
   loading ??= (async () => {
     const [stored, athlete, declutters] = await Promise.all([
-      getActivities(),
+      // The pages draw the polylines, the full streams are for stravart
+      getActivities({streams: []}),
       getAthlete(),
       getDeclutters(),
     ])
