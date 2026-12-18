@@ -11,7 +11,8 @@ on:
   repository_dispatch:
     types: [strava-activity]
 
-# Two builds at once would restore and save the same caches
+# Two builds at once would restore and save the same caches, and push to the
+# Strava store
 concurrency:
   group: deploy
   cancel-in-progress: false
@@ -19,9 +20,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # Draft releases are only listed to a token that can write
     permissions:
-      contents: write
+      contents: read
     # The first build, with no cache, downloads and processes every image
     timeout-minutes: 360
     env:
@@ -48,6 +48,24 @@ jobs:
             .google-docs
             .google-mymaps
             .youtube
+            .strava-declutter
+            .strava-tiles
+            .activity-images
+          key: next-${{ github.run_id }}
+          restore-keys: next-
+
+      # The paths are part of the cache version, so the caches saved while
+      # they still held `.strava` only match this list. Remove this step once a
+      # cache with the list above exists on master.
+      - name: Restore the caches saved with the Strava store
+        if: steps.cache.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .next/cache
+            .google-docs
+            .google-mymaps
+            .youtube
             .strava
             .strava-declutter
             .strava-tiles
@@ -55,13 +73,18 @@ jobs:
           key: next-${{ github.run_id }}
           restore-keys: next-
 
-      # First run only: refetching the Strava store takes days under the API
-      # rate limits. A draft release, visible to collaborators only, holds a copy.
-      - name: Restore the Strava store from the seed release
-        if: steps.cache.outputs.cache-matched-key == ''
-        run: gh release download strava-seed --pattern strava-seed.tar.gz --output - | tar -xz
-        env:
-          GH_TOKEN: ${{ github.token }}
+      # A cache restored by the step above brings an old copy of the store
+      - run: rm -rf .strava
+
+      # The Strava store lives in its own private repository, since a cache
+      # expires and refetching the history takes days under the API rate limits
+      - name: Check out the Strava store
+        id: store
+        uses: actions/checkout@v4
+        with:
+          repository: cedricdelpoux/strava-store
+          path: .strava
+          token: ${{ secrets.STRAVA_STORE_TOKEN }}
 
       - run: npm ci
 
@@ -110,6 +133,24 @@ jobs:
           CLOUDINARY_KEY: ${{ secrets.CLOUDINARY_KEY }}
           CLOUDINARY_SECRET: ${{ secrets.CLOUDINARY_SECRET }}
 
+      # Even when the deploy fails: what strava-sync fetched is valid on its
+      # own, and an update event would otherwise be lost until the next
+      # reconcile. A change of the cursor alone is not worth a daily commit.
+      - name: Push the Strava store
+        if: ${{ !cancelled() && steps.store.outcome == 'success' }}
+        working-directory: .strava
+        run: |
+          if [ -z "$(git status --porcelain -- . ':!state.json')" ]; then
+            echo "No activity changed"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: sync the Strava activities"
+          git pull --rebase
+          git push
+
       # Even when the build fails: the first builds may need several tries
       # to get through every image, each one keeps what the last one did
       - name: Save the caches
@@ -121,7 +162,6 @@ jobs:
             .google-docs
             .google-mymaps
             .youtube
-            .strava
             .strava-declutter
             .strava-tiles
             .activity-images

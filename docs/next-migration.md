@@ -19,7 +19,15 @@ the Gatsby site until the switch.
 - Caches: one source cache per source, owned by its sync package (`.strava`,
   `.google-docs`, `.youtube`). Derived caches (`.strava-tiles`,
   `.strava-declutter`) detect changes of their inputs. GitHub Actions keeps
-  them between builds.
+  them between builds, except the Strava store.
+- Strava store: `.strava` is a checkout of the private repository
+  `cedricdelpoux/strava-store`, because a cache expires and refetching the
+  whole history takes days under the API rate limits. The deploy workflow
+  checks it out with the `STRAVA_STORE_TOKEN` secret and pushes it back when
+  activities changed, even when the deploy fails, but not for a change of
+  `state.json` alone. It is the only automatic writer. Locally, `.strava` is
+  a symlink to `~/.strava`, a clone of the same repository shared with
+  stravart: pull it before working, and commit by hand what you add there.
 - Styling: Tailwind CSS v4, classes in the JSX, no CSS-in-JS. The css-system
   theme (`src/config/theme.js`) becomes Tailwind tokens: breakpoints `s`
   (512px) and `m` (1024px), spacing scale 0/8/16/32/64px, font sizes
