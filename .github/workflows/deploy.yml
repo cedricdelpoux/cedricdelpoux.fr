@@ -91,6 +91,8 @@ jobs:
       - name: Build and deploy to Netlify
         run: npx netlify deploy --build ${{ github.ref == 'refs/heads/master' && '--prod' || '' }}
         env:
+          # The full GPS streams of every activity outgrow the 4 GB default heap
+          NODE_OPTIONS: --max-old-space-size=8192
           STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_TOKEN: ${{ secrets.STRAVA_TOKEN }}
