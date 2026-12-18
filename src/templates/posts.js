@@ -1,64 +1,45 @@
-import {graphql} from "gatsby"
-import React from "react"
+import {getDocument, getDocuments} from "next-google-docs/documents"
+import readingTime from "reading-time"
 
 import {Grid} from "../components/grid"
+import {Mdx} from "../components/mdx"
 import {PaperPost} from "../components/paper-post"
 import {LayoutPage} from "../layouts/page"
+import {getExcerpt} from "../utils/excerpt"
 
-const Posts = ({
-  data: {
-    mdx: {
-      frontmatter: {name: title},
-    },
-    posts,
-  },
-  children,
-}) => {
-  const sortedPosts = posts.nodes.sort((a, b) =>
-    b.frontmatter.dateUS.localeCompare(a.frontmatter.dateUS)
+export const Posts = async ({metadata, markdown}) => {
+  const locale = metadata.locale || "fr"
+  const posts = (await getDocuments())
+    .filter(
+      (item) =>
+        item.template === "post" &&
+        item.category === metadata.category &&
+        (item.locale || "fr") === locale
+    )
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+
+  const papers = await Promise.all(
+    posts.map(async (post) => {
+      const {markdown: body} = await getDocument(post.slug)
+
+      return {
+        ...post,
+        locale,
+        excerpt: getExcerpt(body),
+        minutes: Math.ceil(readingTime(body).minutes),
+      }
+    })
   )
+
   return (
-    <LayoutPage title={title} body={children}>
-      {sortedPosts && sortedPosts.length > 0 && (
+    <LayoutPage title={metadata.name} body={<Mdx source={markdown} />}>
+      {papers.length > 0 && (
         <Grid>
-          {sortedPosts.map((post) => (
-            <PaperPost key={post.id} post={post} />
+          {papers.map((post) => (
+            <PaperPost key={post.slug} post={post} />
           ))}
         </Grid>
       )}
     </LayoutPage>
   )
 }
-
-export default Posts
-
-export {MdxHead as Head} from "../components/seo"
-
-export const pageQuery = graphql`
-  query Posts($slug: String!, $locale: String!, $category: String) {
-    mdx(frontmatter: {slug: {eq: $slug}}) {
-      excerpt
-      frontmatter {
-        name
-      }
-    }
-    posts: allMdx(
-      sort: {frontmatter: {date: DESC}}
-      filter: {
-        frontmatter: {
-          template: {eq: "post"}
-          locale: {eq: $locale}
-          category: {eq: $category}
-        }
-      }
-    ) {
-      nodes {
-        id
-        frontmatter {
-          dateUS: date(formatString: "YYYY-MM-DD")
-        }
-        ...PaperPostFragment
-      }
-    }
-  }
-`

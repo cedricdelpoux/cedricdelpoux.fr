@@ -1,62 +1,40 @@
 import {faCalendarDay, faHourglassHalf} from "@fortawesome/pro-light-svg-icons"
-import {graphql} from "gatsby"
-import {GatsbyImage, getImage} from "gatsby-plugin-image"
-import React from "react"
+import Image from "next/image"
 
+import {cn} from "../utils/cn"
 import {Paper, PaperMetadata} from "./paper"
 import {Title} from "./title"
 import {View} from "./view"
 
-export const PaperPost = ({
-  post: {
-    timeToRead,
-    excerpt,
-    frontmatter: {slug, date, name, cover},
-  },
-  ...props
-}) => {
+export const PaperPost = ({post, className, ...props}) => {
+  const {slug, name, date, locale = "fr", cover, excerpt, minutes} = post
+  const day = new Intl.DateTimeFormat(locale, {dateStyle: "medium"}).format(
+    new Date(date)
+  )
+
   return (
-    <Paper to={slug} css={{px: 0}} {...props}>
-      <Title as="h2" css={{mx: 3, my: 3}}>
+    <Paper to={slug} className={cn("px-0", className)} {...props}>
+      <Title as="h2" className="mx-3 my-3">
         {name}
       </Title>
       <PaperMetadata
         items={[
-          {
-            icon: faCalendarDay,
-            label: date,
-          },
-          {icon: faHourglassHalf, label: `${timeToRead} min`},
+          {icon: faCalendarDay, label: day},
+          minutes && {icon: faHourglassHalf, label: `${minutes} min`},
         ]}
       />
-      {cover && cover.image && (
-        <View
-          height="200px"
-          css={{position: "relative", mt: 2, background: "rgba(0,0,0,0.2)"}}
-        >
-          <View as={GatsbyImage} image={getImage(cover.image)} alt={name} />
+      {cover?.image && (
+        <View className="relative mt-2 h-[200px] bg-black/20">
+          <Image
+            src={cover.image}
+            alt={name}
+            fill
+            sizes="(min-width: 512px) 500px, 100vw"
+            className="object-cover"
+          />
         </View>
       )}
-      <View css={{mx: 3, mt: 2}}>{excerpt}</View>
+      <View className="mx-3 mt-2">{excerpt}</View>
     </Paper>
   )
 }
-
-export const query = graphql`
-  fragment PaperPostFragment on Mdx {
-    excerpt
-    timeToRead
-    frontmatter {
-      slug
-      name
-      date(formatString: "Do MMM YYYY", locale: $locale)
-      cover {
-        image {
-          childImageSharp {
-            gatsbyImageData(width: 500, placeholder: BLURRED)
-          }
-        }
-      }
-    }
-  }
-`

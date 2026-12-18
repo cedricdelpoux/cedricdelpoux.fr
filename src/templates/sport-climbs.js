@@ -1,64 +1,50 @@
 import {faStrava} from "@fortawesome/free-brands-svg-icons"
 import {faRoute} from "@fortawesome/pro-light-svg-icons"
-import {graphql} from "gatsby"
-import React from "react"
 
 import {Flag} from "../components/flag"
 import {Icon} from "../components/icon"
 import {Link} from "../components/link"
+import {Mdx} from "../components/mdx"
 import {Table, TableButton, TableCell} from "../components/table"
 import {Text} from "../components/text"
 import {LayoutPage} from "../layouts/page"
+import {getClimbs} from "../sources/climbs"
 import {getClimbFinderUrl} from "../utils/climbfinder"
 import {getStravaActivityUrl} from "../utils/strava"
 
-const SportClimbs = ({
-  data: {
-    mdx: {
-      frontmatter: {name: title},
-    },
-    climbs,
-  },
-  pageContext: {locale},
-  children,
-}) => {
+const HEADERS = [
+  "#",
+  "Nom",
+  "Category",
+  "Longueur",
+  "Pente moy",
+  "Pente max",
+  "Difficulté",
+  "Actions",
+]
+
+export const SportClimbs = async ({metadata, markdown}) => {
+  const locale = metadata.locale || "fr"
+  const climbs = await getClimbs()
+
   return (
-    <LayoutPage title={title} body={children}>
+    <LayoutPage title={metadata.name} body={<Mdx source={markdown} />}>
       <Table>
         <thead>
           <tr>
-            <TableCell as="th" align="center">
-              #
-            </TableCell>
-            <TableCell as="th" align="center">
-              Nom
-            </TableCell>
-            <TableCell as="th" align="center">
-              Category
-            </TableCell>
-            <TableCell as="th" align="center">
-              Longueur
-            </TableCell>
-            <TableCell as="th" align="center">
-              Pente moy
-            </TableCell>
-            <TableCell as="th" align="center">
-              Pente max
-            </TableCell>
-            <TableCell as="th" align="center">
-              Difficulté
-            </TableCell>
-            <TableCell as="th" align="center">
-              Actions
-            </TableCell>
+            {HEADERS.map((header) => (
+              <TableCell key={header} as="th" align="center">
+                {header}
+              </TableCell>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {climbs.nodes.map((climb, i) => (
+          {climbs.map((climb, i) => (
             <tr key={climb.name}>
               <TableCell>{i + 1}</TableCell>
-              <TableCell css={{display: "flex", flexDirection: "row", gap: 1}}>
-                <Flag country={climb.country} css={{width: "25px"}} />
+              <TableCell className="flex flex-row gap-1">
+                <Flag country={climb.country} className="w-[25px]" />
                 <Text>{climb.name}</Text>
               </TableCell>
               <TableCell align="center">
@@ -74,16 +60,15 @@ const SportClimbs = ({
                   to={getStravaActivityUrl(climb.strava_id)}
                   noArrow
                 >
-                  <Icon icon={faStrava} css={{fontSize: 1}} />
+                  <Icon icon={faStrava} className="text-1" />
                 </TableButton>
                 <TableButton
                   as={Link}
                   to={getClimbFinderUrl({id: climb.climbfinder_id, locale})}
-                  inset="2px"
-                  css={{ml: 1}}
+                  className="ml-1"
                   noArrow
                 >
-                  <Icon icon={faRoute} css={{fontSize: 1}} />
+                  <Icon icon={faRoute} className="text-1" />
                 </TableButton>
               </TableCell>
             </tr>
@@ -93,32 +78,3 @@ const SportClimbs = ({
     </LayoutPage>
   )
 }
-
-export default SportClimbs
-
-export {MdxHead as Head} from "../components/seo"
-
-export const pageQuery = graphql`
-  query SportClimbs($slug: String!) {
-    mdx(frontmatter: {slug: {eq: $slug}}) {
-      excerpt
-      frontmatter {
-        name
-      }
-    }
-    climbs: allClimbsJson(sort: {difficulty: DESC}, limit: 10) {
-      nodes {
-        name
-        category
-        avg_gradient
-        max_gradient
-        country
-        difficulty
-        distance
-        elevation_gain
-        strava_id
-        climbfinder_id
-      }
-    }
-  }
-`

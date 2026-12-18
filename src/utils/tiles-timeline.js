@@ -1,4 +1,4 @@
-import {tileToCoords} from "gatsby-strava-tiles/utils/tiles"
+import {tileToCoords} from "strava-tiles/tiles"
 
 const nextYearMonth = (yearMonth) => {
   const [year, month] = yearMonth.split("-").map(Number)
@@ -8,8 +8,6 @@ const nextYearMonth = (yearMonth) => {
     : `${year}-${String(month + 1).padStart(2, "0")}`
 }
 
-// Every month from the first to the last of `timeline`, the empty ones
-// included, with the count of tiles covered up to it
 export const getMonthlyTiles = (timeline) => {
   if (timeline.length === 0) return []
 
@@ -23,7 +21,12 @@ export const getMonthlyTiles = (timeline) => {
     const month =
       timeline[index].yearMonth === yearMonth
         ? timeline[index++]
-        : {yearMonth, square: monthly[monthly.length - 1].square, new: []}
+        : {
+            yearMonth,
+            square: monthly[monthly.length - 1].square,
+            new: [],
+            squareGain: [],
+          }
 
     count += month.new.length
     monthly.push({...month, count})
@@ -37,8 +40,6 @@ export const getMonthlyTiles = (timeline) => {
 export const statusAt = (featureMonth, month) =>
   featureMonth < month ? "old" : featureMonth === month ? "new" : null
 
-// An edge is drawn when it separates two different states, in blue when one
-// side is a new tile, in green when it borders the older tiles
 const edgeStatus = (a, b) =>
   a === b ? null : a === "new" || b === "new" ? "new" : "old"
 
@@ -115,3 +116,85 @@ export const getTimelineTiles = (monthly) => {
     },
   }
 }
+
+const getDeclutterCoordinates = ({parts, stubs}) => [
+  ...parts.flat(),
+  ...stubs.flatMap(({coordinates}) => coordinates),
+]
+
+const KM_PER_DEGREE = 111
+// Items further apart than this belong to different zones
+const ZONE_DISTANCE_KM = 150
+
+const getBounds = (coordinates) =>
+  coordinates.reduce(
+    ([[west, south], [east, north]], [lng, lat]) => [
+      [Math.min(west, lng), Math.min(south, lat)],
+      [Math.max(east, lng), Math.max(north, lat)],
+    ],
+    [coordinates[0], coordinates[0]]
+  )
+
+export const mergeBounds = (a, b) => getBounds([...a, ...b])
+
+const getDistanceKm = (a, b) => {
+  const latGap = Math.max(0, a[0][1] - b[1][1], b[0][1] - a[1][1])
+  const lngGap = Math.max(0, a[0][0] - b[1][0], b[0][0] - a[1][0])
+  const meanLat = (a[0][1] + a[1][1] + b[0][1] + b[1][1]) / 4
+
+  return (
+    Math.hypot(latGap, lngGap * Math.cos((meanLat * Math.PI) / 180)) *
+    KM_PER_DEGREE
+  )
+}
+
+export const getCenter = ([[west, south], [east, north]]) => [
+  (west + east) / 2,
+  (south + north) / 2,
+]
+
+const getMonthItems = ({yearMonth, new: newTiles}, activities) => [
+  ...activities
+    .filter(
+      ({date_year_month: month, declutter}) =>
+        month === yearMonth && declutter && !declutter.hidden
+    )
+    .map(({declutter}) => getDeclutterCoordinates(declutter))
+    .filter((coordinates) => coordinates.length > 0)
+    .map((coordinates) => ({
+      bounds: getBounds(coordinates),
+      activitiesCount: 1,
+      tilesCount: 0,
+    })),
+  ...newTiles.map((tile) => ({
+    bounds: getBounds(tileToCoords(tile)),
+    activitiesCount: 0,
+    tilesCount: 1,
+  })),
+]
+
+const addToZones = (zones, item) => {
+  const near = zones.filter(
+    (zone) => getDistanceKm(zone.bounds, item.bounds) <= ZONE_DISTANCE_KM
+  )
+  const merged = [item, ...near].reduce((zone, other) => ({
+    bounds: mergeBounds(zone.bounds, other.bounds),
+    activitiesCount: zone.activitiesCount + other.activitiesCount,
+    tilesCount: zone.tilesCount + other.tilesCount,
+  }))
+
+  return [...zones.filter((zone) => !near.includes(zone)), merged]
+}
+
+export const getSquareBounds = ({square}) =>
+  square?.size > 0 ? getBounds(tileToCoords(square)) : null
+
+// Busiest zone first (activities, then tiles)
+export const getMonthZones = (month, activities) =>
+  getMonthItems(month, activities)
+    .reduce(addToZones, [])
+    .sort(
+      (a, b) =>
+        b.activitiesCount - a.activitiesCount || b.tilesCount - a.tilesCount
+    )
+    .map((zone) => ({...zone, center: getCenter(zone.bounds)}))

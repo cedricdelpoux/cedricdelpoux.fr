@@ -1,4 +1,4 @@
-import React from "react"
+import Image from "next/image"
 import FlagAT from "wobblecode-flat-flags/images/png-47/AT.png"
 import FlagBA from "wobblecode-flat-flags/images/png-47/BA.png"
 import FlagBE from "wobblecode-flat-flags/images/png-47/BE.png"
@@ -21,6 +21,7 @@ import FlagPE from "wobblecode-flat-flags/images/png-47/PE.png"
 import FlagSE from "wobblecode-flat-flags/images/png-47/SE.png"
 import FlagSG from "wobblecode-flat-flags/images/png-47/SG.png"
 
+import {cn} from "../utils/cn"
 import {View} from "./view"
 
 const flags = {
@@ -47,17 +48,13 @@ const flags = {
   sweden: FlagSE,
 }
 
-export const Flag = ({country, css, ...props}) =>
+export const Flag = ({country, className, ...props}) =>
   flags[country] ? (
-    <View css={{justifyContent: "center", ...css}} {...props}>
-      <View
-        as="img"
+    <View className={cn("w-[70px] justify-center", className)} {...props}>
+      <Image
         src={flags[country]}
         alt={`Flag ${country}`}
-        css={{
-          width: "100%",
-          height: "auto",
-        }}
+        className="h-auto w-full"
       />
     </View>
   ) : null

@@ -1,33 +1,24 @@
-import {useLocation} from "@reach/router"
-import {extendPrimitive} from "css-system"
-import {Link as GatsbyLink} from "gatsby"
+import NextLink from "next/link"
 
-import {Text} from "./text"
+import {cn} from "../utils/cn"
 
-const relativesExceptions = ["/rss.xml", "/sitemap.xml"]
+// Served by files, not by pages
+const fileRoutes = ["/rss.xml", "/sitemap.xml"]
 
-export const Link = extendPrimitive(Text, ({css, to, ...props}) => {
-  const location = useLocation()
-  const relative = to?.startsWith("/") && !relativesExceptions.includes(to)
-  const as = relative ? GatsbyLink : "a"
-  const linkProps = relative
-    ? {
-        to,
-      }
-    : {
-        href: to,
-        rel: "noopener noreferrer nofollow",
-        target: "_blank",
-      }
-  return {
-    as,
-    css: {
-      color: "inherit",
-      textDecoration: "none",
-      ...css,
-    },
-    state: {previous: location?.pathname},
-    ...linkProps,
-    ...props,
+export const Link = ({to, className, ...props}) => {
+  const classes = cn("link", className)
+
+  if (to?.startsWith("/") && !fileRoutes.includes(to)) {
+    return <NextLink href={to} className={classes} {...props} />
   }
-})
+
+  return (
+    <a
+      href={to}
+      rel="noopener noreferrer nofollow"
+      target="_blank"
+      className={classes}
+      {...props}
+    />
+  )
+}

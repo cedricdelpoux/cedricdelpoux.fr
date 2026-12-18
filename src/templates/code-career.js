@@ -1,86 +1,83 @@
 import {faLink, faSchool} from "@fortawesome/pro-light-svg-icons"
-import {graphql} from "gatsby"
-import React, {useMemo} from "react"
-import {FormattedDate, FormattedMessage} from "react-intl"
+import Image from "next/image"
+import {FormattedMessage} from "react-intl"
 
 import {Button} from "../components/button"
 import {Icon} from "../components/icon"
 import {Link} from "../components/link"
+import {Mdx} from "../components/mdx"
 import {Text} from "../components/text"
 import {Timeline, TimelineItem} from "../components/timeline"
 import {Title} from "../components/title"
 import {View} from "../components/view"
-import IconCed from "../icons/ced.svg"
 import {LayoutPage} from "../layouts/page"
+import {getResume} from "../sources/github"
 import {diffDates} from "../utils/date"
 import {getWorkCompanyLogo} from "../utils/work"
 
-const CodeCareer = ({
-  data: {
-    mdx: {
-      frontmatter: {name: title},
-    },
-    githubData: {
-      data: {
-        viewer: {resumeGist},
-      },
-    },
-  },
-  pageContext: {locale},
-  children,
-}) => {
-  const resume = useMemo(() => {
-    const resumes = {
-      fr: resumeGist.files[0],
-      en: resumeGist.files[1],
-    }
-    return JSON.parse(resumes[locale].text)
-  }, [locale, resumeGist])
+const IconCed = () => (
+  <svg viewBox="0 0 400 450" fill="none" stroke="url(#svg-gradient)">
+    <path
+      strokeMiterlimit="16"
+      strokeWidth="50"
+      d="M225 425a200 200 0 110-400"
+    />
+    <path
+      strokeWidth="50"
+      d="M375 225c0 74.3-54 136-125 148V77a150 150 0 01125 148zM200.5 170v1h-1v-1zM200 279v1h-1v-1z"
+    />
+  </svg>
+)
+
+const Highlights = ({items}) =>
+  items && (
+    <ul>
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ul>
+  )
+
+export const CodeCareer = async ({metadata, markdown}) => {
+  const locale = metadata.locale || "fr"
+  const {files} = await getResume()
+  const resume = JSON.parse(files[locale === "en" ? 1 : 0].text)
+  const month = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "long",
+  })
+  const day = new Intl.DateTimeFormat(locale)
 
   return (
-    <LayoutPage title={title} body={children}>
+    <LayoutPage title={metadata.name} body={<Mdx source={markdown} />}>
       <Timeline>
         {resume.work.map((work) => {
           const logo = getWorkCompanyLogo(work.company)
+
           return (
             <TimelineItem
               key={`${work.company}-${work.startDate}`}
               icon={
                 logo ? (
-                  <View as={logo} />
-                ) : (
-                  <View
-                    as={IconCed}
-                    css={{
-                      "& path": {
-                        stroke: "url(#svg-gradient)",
-                      },
-                    }}
+                  <Image
+                    src={logo}
+                    alt=""
+                    width={20}
+                    height={20}
+                    className="relative top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2"
                   />
+                ) : (
+                  <IconCed />
                 )
               }
               date={
                 <View>
-                  <Text>
-                    <Text css={{textTransform: "capitalize"}}>
-                      <FormattedDate
-                        value={work.startDate}
-                        year="numeric"
-                        month="long"
-                      />
-                    </Text>
-                    <Text>{" - "}</Text>
-                    <Text css={{textTransform: "capitalize"}}>
-                      {work.endDate ? (
-                        <FormattedDate
-                          value={work.endDate}
-                          year="numeric"
-                          month="long"
-                        />
-                      ) : (
-                        "present"
-                      )}
-                    </Text>
+                  <Text className="capitalize">
+                    {month.format(new Date(work.startDate))}
+                    {" - "}
+                    {work.endDate
+                      ? month.format(new Date(work.endDate))
+                      : "present"}
                   </Text>
                   <Text>
                     (
@@ -94,86 +91,43 @@ const CodeCareer = ({
                 </View>
               }
             >
-              <Title as="h3" css={{mt: 0, mb: 2}}>
+              <Title as="h3" className="mt-0 mb-2">
                 {work.position} {work.company && `@ ${work.company}`}
               </Title>
               <View>{work.summary}</View>
-              {work.highlights && (
-                <ul>
-                  {work.highlights.map((course, i) => (
-                    <li key={i}>{course}</li>
-                  ))}
-                </ul>
-              )}
+              <Highlights items={work.highlights} />
               {work.website && (
                 <Button
                   as={Link}
                   to={work.website}
                   icon={faLink}
                   text={<FormattedMessage id="actions.see-more" />}
-                  css={{alignSelf: "center"}}
+                  className="self-center"
                 />
               )}
             </TimelineItem>
           )
         })}
       </Timeline>
-      <Title as="h2" css={{mt: 3, mb: 0}}>
+      <Title as="h2" className="mt-3 mb-0">
         <FormattedMessage id="code.career.education" />
       </Title>
       <Timeline>
-        {resume.education.map((work) => {
-          return (
-            <TimelineItem
-              key={`${work.institution}-${work.startDate}`}
-              icon={<Icon icon={faSchool} gradient />}
-              date={`${new Date(work.startDate).toLocaleDateString()} - ${
-                work.endDate
-                  ? new Date(work.endDate).toLocaleDateString()
-                  : "present"
-              }`}
-            >
-              <Title as="h3" css={{mt: 0, mb: 2}}>
-                {work.studyType} @ {work.institution}
-              </Title>
-              {work.courses && (
-                <ul>
-                  {work.courses.map((course, i) => (
-                    <li key={i}>{course}</li>
-                  ))}
-                </ul>
-              )}
-            </TimelineItem>
-          )
-        })}
+        {resume.education.map((study) => (
+          <TimelineItem
+            key={`${study.institution}-${study.startDate}`}
+            icon={<Icon icon={faSchool} gradient />}
+            date={`${day.format(new Date(study.startDate))} - ${
+              study.endDate ? day.format(new Date(study.endDate)) : "present"
+            }`}
+          >
+            <Title as="h3" className="mt-0 mb-2">
+              {study.studyType} @ {study.institution}
+            </Title>
+            <Highlights items={study.courses} />
+          </TimelineItem>
+        ))}
       </Timeline>
     </LayoutPage>
   )
 }
-
-export default CodeCareer
-
-export {MdxHead as Head} from "../components/seo"
-
-export const pageQuery = graphql`
-  query CodeCareer($slug: String!) {
-    mdx(frontmatter: {slug: {eq: $slug}}) {
-      excerpt
-      frontmatter {
-        name
-      }
-    }
-    githubData {
-      data {
-        viewer {
-          resumeGist {
-            files {
-              name
-              text
-            }
-          }
-        }
-      }
-    }
-  }
-`

@@ -19,6 +19,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Draft releases are only listed to a token that can write
+    permissions:
+      contents: write
     # The first build, with no cache, downloads and processes every image
     timeout-minutes: 360
     env:
@@ -34,33 +37,37 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # What a build fetches or computes slowly. `.cache` and `public` go
-      # together: Gatsby only reuses the first one if the second is there.
-      # `content/google-docs` has to be there too, even though the Google
-      # Docs plugin copies it back from `.google-docs`: Gatsby drops every
-      # processed image whose source file is missing when it starts, before
-      # any plugin runs, and processes all of them again. The key changes on
-      # every run so that the caches are always saved again, the latest one
-      # is the one restored.
+      # The key changes on every run so the caches are always saved again;
+      # the latest one is restored
       - name: Restore the caches
+        id: cache
         uses: actions/cache/restore@v4
         with:
           path: |
+            .next/cache
+            .google-docs
+            .google-mymaps
+            .youtube
             .strava
             .strava-declutter
-            .google-docs
-            content/google-docs
-            .cache
-            public
-          key: gatsby-${{ github.run_id }}
-          restore-keys: gatsby-
+            .strava-tiles
+            .activity-images
+          key: next-${{ github.run_id }}
+          restore-keys: next-
+
+      # First run only: refetching the Strava store takes days under the API
+      # rate limits. A draft release, visible to collaborators only, holds a copy.
+      - name: Restore the Strava store from the seed release
+        if: steps.cache.outputs.cache-matched-key == ''
+        run: gh release download strava-seed --pattern strava-seed.tar.gz --output - | tar -xz
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - run: npm ci
 
-      # A build only fetches the activities started after the store's cursor:
-      # an activity edited or deleted on strava.com needs the store updated
-      # first. The daily build also syncs the whole store, in case an event
-      # got lost.
+      # A build only fetches activities after the store's cursor, so an edit or
+      # a deletion on strava.com needs the store updated first. The daily build
+      # reconciles the whole store in case an event got lost.
       - name: Update the Strava store
         if: >-
           github.event_name == 'schedule' ||
@@ -68,9 +75,9 @@ jobs:
           github.event.client_payload.aspect_type != 'create')
         run: |
           if [ "$ASPECT_TYPE" = "update" ]; then
-            npx gatsby-source-strava-activity "$ACTIVITY_ID" --refresh
+            npx strava-sync activity "$ACTIVITY_ID" --refresh
           else
-            npm run sync-activities
+            npx strava-sync activities --reconcile --write
           fi
         env:
           ASPECT_TYPE: ${{ github.event.client_payload.aspect_type }}
@@ -79,8 +86,10 @@ jobs:
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_TOKEN: ${{ secrets.STRAVA_TOKEN }}
 
-      - name: Build
-        run: npm run build
+      # Deploys the site and the webhook function together; `--prod` only on
+      # master, other branches make a draft deploy
+      - name: Build and deploy to Netlify
+        run: npx netlify deploy --build ${{ github.ref == 'refs/heads/master' && '--prod' || '' }}
         env:
           STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
@@ -93,7 +102,7 @@ jobs:
           GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
           GOOGLE_DOCS_TOKEN: ${{ secrets.GOOGLE_DOCS_TOKEN }}
-          GATSBY_MAPBOX_TOKEN: ${{ secrets.GATSBY_MAPBOX_TOKEN }}
+          NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.GATSBY_MAPBOX_TOKEN }}
           YOUTUBE_TOKEN: ${{ secrets.YOUTUBE_TOKEN }}
           CLOUDINARY_CLOUD: ${{ secrets.CLOUDINARY_CLOUD }}
           CLOUDINARY_KEY: ${{ secrets.CLOUDINARY_KEY }}
@@ -106,14 +115,12 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
+            .next/cache
+            .google-docs
+            .google-mymaps
+            .youtube
             .strava
             .strava-declutter
-            .google-docs
-            content/google-docs
-            .cache
-            public
-          key: gatsby-${{ github.run_id }}
-
-      # The Strava webhook function is deployed along with the site
-      - name: Deploy to Netlify
-        run: npx netlify deploy --prod --no-build --dir=public --functions=netlify/functions
+            .strava-tiles
+            .activity-images
+          key: next-${{ github.run_id }}

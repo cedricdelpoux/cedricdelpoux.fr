@@ -1,34 +1,37 @@
-import {ThemeContext} from "css-system"
-import React, {useContext} from "react"
-import ReactMasonry, {ResponsiveMasonry} from "react-responsive-masonry"
+import {Children} from "react"
 
+import {cn} from "../utils/cn"
 import {View} from "./view"
 
-export const Masonry = ({children, maxColumnsCount = 3, ...props}) => {
-  if (!children) return
+const getColumns = (items, count) => {
+  const columns = Array.from({length: count}, () => [])
+  items.forEach((item, i) => columns[i % count].push(item))
+  return columns
+}
 
-  const theme = useContext(ThemeContext)
+// One layout per breakpoint, switched in CSS so the server HTML never jumps
+const Layout = ({items, count, className}) => (
+  <View className={cn("flex-row items-start gap-2", className)}>
+    {getColumns(items, count).map((column, i) => (
+      <View key={i} className="flex-1 gap-2">
+        {column}
+      </View>
+    ))}
+  </View>
+)
 
-  const displayTwocols = children.length < 10 && children.length % 2 === 0
-  const mColumnsCount = displayTwocols ? 2 : maxColumnsCount
+export const Masonry = ({children, maxColumnsCount = 3}) => {
+  if (!children) return null
+
+  const items = Children.toArray(children)
+  const twoColumns = items.length < 10 && items.length % 2 === 0
+  const largeCount = twoColumns ? 2 : maxColumnsCount
 
   return (
-    <View
-      as={ResponsiveMasonry}
-      columnsCountBreakPoints={{
-        0: 1,
-        [theme.breakpointsInt.s]: 2,
-        [theme.breakpointsInt.m]: mColumnsCount,
-      }}
-      {...props}
-    >
-      <ReactMasonry gutter={`${theme.space[2]}px`}>
-        {React.Children.toArray(children).map((child, i) => (
-          <View key={i} css={{flex: 1, width: "100%"}}>
-            {child}
-          </View>
-        ))}
-      </ReactMasonry>
-    </View>
+    <>
+      <Layout items={items} count={1} className="s:hidden" />
+      <Layout items={items} count={2} className="hidden s:flex m:hidden" />
+      <Layout items={items} count={largeCount} className="hidden m:flex" />
+    </>
   )
 }

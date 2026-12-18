@@ -1,27 +1,26 @@
-const {colors} = require("./theme.js")
+import {siteConfig} from "./site"
+import {colors} from "./theme"
 
-exports.manifestOptions = {
-  name: "Cédric Delpoux",
-  short_name: "Cédric Delpoux",
-  description:
-    "Site de Cédric Delpoux: sport, programmation, voyages et bien plus...",
-  start_url: "/",
+const descriptions = {
+  fr: "Site de Cédric Delpoux: sport, programmation, voyages et bien plus...",
+  en: "Cédric Delpoux website: sport, programming, travels and more...",
+}
+
+export const getManifest = (locale) => ({
+  name: siteConfig.title,
+  short_name: siteConfig.title,
+  description: descriptions[locale],
+  start_url: locale === "en" ? "/en" : "/",
+  lang: locale,
+  display: "standalone",
   background_color: "#fff",
   theme_color: colors.secondary,
-  display: "standalone",
-  icon: "static/favicon.svg",
-  icon_options: {
-    purpose: "any maskable",
-  },
-  lang: "fr",
-  localize: [
+  icons: [
     {
-      start_url: "/en",
-      lang: "en",
-      name: "Cédric Delpoux",
-      short_name: "Cédric Delpoux",
-      description:
-        "Cédric Delpoux website: sport, programming, travels and more...",
+      src: "/favicon.svg",
+      sizes: "any",
+      type: "image/svg+xml",
+      purpose: "any maskable",
     },
   ],
-}
+})

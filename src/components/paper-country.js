@@ -1,5 +1,3 @@
-import {GatsbyImage, getImage} from "gatsby-plugin-image"
-import {Paper, PaperMetadata} from "./paper"
 import {
   faCalendar,
   faFilm,
@@ -7,101 +5,91 @@ import {
   faRoute,
 } from "@fortawesome/pro-light-svg-icons"
 
+import {getPlaceData} from "../sources/travel"
+import {getRelativeDate} from "../utils/relative-date"
+import {CloudinaryImage} from "./cloudinary-image"
 import {Flag} from "./flag"
-import React from "react"
+import {Paper, PaperMetadata} from "./paper"
 import {Text} from "./text"
 import {Title} from "./title"
 import {View} from "./view"
-import {graphql} from "gatsby"
 
-export const PaperCountry = ({
-  videos,
-  photos,
-  fields: {photosCount, relativeDate, polyline},
-  frontmatter: {name, country, slug},
-  ...props
-}) => (
-  <Paper to={slug} css={{px: 0, gap: 3}} {...props}>
-    <Title as="h3" css={{m: 0}}>
-      {name}
-    </Title>
-    {country && <Flag country={country} css={{alignSelf: "center"}} />}
-    <PaperMetadata
-      items={[
-        relativeDate && {
-          icon: faCalendar,
-          label: relativeDate,
-        },
-        polyline && {icon: faRoute, label: 1},
-        {icon: faImages, label: photosCount},
-        {icon: faFilm, label: videos?.length || 0},
-      ]}
-    />
-    {photos?.length > 0 && (
-      <View
-        as={GatsbyImage}
-        image={getImage(photos[0])}
-        alt={`${country} cover`}
-        css={{mb: -3}}
-      />
-    )}
-  </Paper>
-)
+const getPlace = async ({metadata, locale}) => {
+  const {country, region} = metadata
+  const place = await getPlaceData({country, region})
 
-export const PaperCountryCompact = ({
-  photos,
-  fields: {photosCount, relativeDate},
-  videos,
-  frontmatter: {name, country, slug},
-  ...props
-}) => (
-  <Paper to={slug} css={{flexDirection: "row", p: 0}} {...props}>
-    {photos?.length > 0 && (
-      <View
-        as={GatsbyImage}
-        image={getImage(photos[0])}
-        alt={`${country} cover`}
-        css={{height: "75px", width: "130px"}}
-      />
-    )}
-    <View css={{flex: 1, py: 1, px: 2}}>
-      <View css={{flexDirection: "row", gap: 1}}>
-        <Flag country={country} css={{width: "25px"}} />
-        <Text ellipsis>{name}</Text>
-      </View>
+  return {
+    ...place,
+    cover: place.photos.find((photo) => photo.category === "travel"),
+    relativeDate:
+      place.lastVisitDate && getRelativeDate(place.lastVisitDate, locale),
+  }
+}
+
+export const PaperCountry = async ({metadata, locale}) => {
+  const {name, slug, country, region} = metadata
+  const {cover, photosCount, videos, polyline, relativeDate} = await getPlace({
+    metadata,
+    locale,
+  })
+
+  return (
+    <Paper to={slug} className="gap-3 px-0">
+      <Title as="h3" className="m-0">
+        {name}
+      </Title>
+      {!region && <Flag country={country} className="self-center" />}
       <PaperMetadata
         items={[
-          relativeDate && {
-            icon: faCalendar,
-            label: relativeDate,
-          },
-          {icon: faImages, label: photosCount || 0},
-          {icon: faFilm, label: videos?.length || 0},
+          relativeDate && {icon: faCalendar, label: relativeDate},
+          polyline && {icon: faRoute, label: 1},
+          {icon: faImages, label: photosCount},
+          {icon: faFilm, label: videos.length},
         ]}
-        css={{p: 0, justifyContent: "start"}}
       />
-    </View>
-  </Paper>
-)
+      {cover && (
+        <CloudinaryImage
+          photo={cover}
+          alt={`${region || country} cover`}
+          sizes="(min-width: 1024px) 330px, (min-width: 512px) 50vw, 100vw"
+          className="-mb-3 h-auto w-full"
+        />
+      )}
+    </Paper>
+  )
+}
 
-export const query = graphql`
-  fragment PaperCountryFragment on Mdx {
-    frontmatter {
-      name
-      slug
-      country
-    }
-    videos {
-      id
-    }
-    fields {
-      photosCount
-      relativeDate: lastVisitDate(fromNow: true, locale: $locale)
-      polyline
-    }
-    photos {
-      gatsbyImageData(width: 500, placeholder: BLURRED)
-      id
-    }
-  }
-`
+export const PaperCountryCompact = async ({metadata, locale}) => {
+  const {name, slug, country} = metadata
+  const {cover, photosCount, videos, relativeDate} = await getPlace({
+    metadata,
+    locale,
+  })
+
+  return (
+    <Paper to={slug} className="flex-row p-0">
+      {cover && (
+        <CloudinaryImage
+          photo={cover}
+          alt={`${country} cover`}
+          sizes="130px"
+          className="h-[75px] w-[130px] object-cover"
+        />
+      )}
+      <View className="flex-1 px-2 py-1">
+        <View className="flex-row gap-1">
+          <Flag country={country} className="w-[25px]" />
+          <Text ellipsis>{name}</Text>
+        </View>
+        <PaperMetadata
+          items={[
+            relativeDate && {icon: faCalendar, label: relativeDate},
+            {icon: faImages, label: photosCount},
+            {icon: faFilm, label: videos.length},
+          ]}
+          className="justify-start p-0"
+        />
+      </View>
+    </Paper>
+  )
+}

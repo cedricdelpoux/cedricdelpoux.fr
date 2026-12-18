@@ -1,84 +1,35 @@
+"use client"
+
 import "react-vertical-timeline-component/style.min.css"
 
-import {ThemeContext} from "css-system"
-import React, {useContext} from "react"
 import {
   VerticalTimeline,
   VerticalTimelineElement,
 } from "react-vertical-timeline-component"
 
-import {View} from "./view"
+// The library styles are not in a layer, so overrides need the important suffix
+export const TimelineItem = ({icon, date, children}) => (
+  <VerticalTimelineElement
+    className="my-2! mx-0! [&_.vertical-timeline-element-content]:flex! [&_.vertical-timeline-element-content]:flex-col [&_.vertical-timeline-element-content]:rounded-0! [&_.vertical-timeline-element-content]:border [&_.vertical-timeline-element-content]:border-black/10 [&_.vertical-timeline-element-content]:bg-background-light! [&_.vertical-timeline-element-content]:shadow-box!"
+    contentArrowStyle={{borderRight: "7px solid var(--background-light)"}}
+    iconStyle={{
+      boxShadow: "none",
+      border: "4px solid transparent",
+      background:
+        "linear-gradient(var(--background-light), var(--background-light)) padding-box, var(--gradient) border-box",
+    }}
+    date={date}
+    icon={icon}
+  >
+    {children}
+  </VerticalTimelineElement>
+)
 
-export const TimelineItem = ({icon, date, children}) => {
-  const theme = useContext(ThemeContext)
-  return (
-    <View
-      as={VerticalTimelineElement}
-      css={{
-        display: "block",
-        my: 2,
-        mx: 0,
-        "& .vertical-timeline-element-content": {
-          display: "flex",
-          flexDirection: "column",
-          backgroundColor: "backgroundLight",
-          border: "1px solid rgba(0, 0, 0, 0.1)",
-          borderRadius: 0,
-          boxShadow: theme.boxShadow,
-        },
-        "& .vertical-timeline-element-content-arrow": {
-          borderRight: `7px solid ${theme.colors.backgroundLight}`,
-        },
-        "& .vertical-timeline-element-icon": {
-          boxShadow: "none",
-          fontSize: "30px",
-          "& svg": {
-            m: 0,
-            transform: "translate(-50%, -50%)",
-          },
-          "&::before, &::after": {
-            content: '""',
-            position: "absolute",
-            borderRadius: "50%",
-            zIndex: -1,
-          },
-          "&::before": {
-            left: "-4px",
-            right: "-4px",
-            bottom: "-4px",
-            top: "-4px",
-            background: `linear-gradient(to right, ${theme.colors.secondary} 0%,${theme.colors.secondary} 30%, ${theme.colors.primary} 100%)`,
-          },
-          "&::after": {
-            left: "0",
-            right: "0",
-            bottom: "0",
-            top: "0",
-            backgroundColor: "backgroundLight",
-          },
-        },
-      }}
-      date={date}
-      icon={icon}
-    >
-      {children}
-    </View>
-  )
-}
-
-export const Timeline = ({children}) => {
-  const theme = useContext(ThemeContext)
-  return (
-    <View
-      as={VerticalTimeline}
-      css={{
-        width: "100% !important",
-        "&::before": {
-          background: `linear-gradient(to bottom, ${theme.colors.secondary} 0%, ${theme.colors.primary} 100%) !important`,
-        },
-      }}
-    >
-      {children}
-    </View>
-  )
-}
+export const Timeline = ({children}) => (
+  <VerticalTimeline
+    className="w-full! before:bg-[image:linear-gradient(to_bottom,var(--color-secondary),var(--color-primary))]!"
+    lineColor="transparent"
+  >
+    {children}
+  </VerticalTimeline>
+)

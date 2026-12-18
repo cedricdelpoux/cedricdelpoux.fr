@@ -1,10 +1,18 @@
-import {Layer, MapContext, Source} from "@urbica/react-map-gl"
-import React, {useContext, useEffect, useMemo} from "react"
+"use client"
 
-import {ThemeContext} from "css-system"
 import chroma from "chroma-js"
-import {statusAt} from "../utils/tiles-timeline"
+import {useEffect, useMemo, useState} from "react"
+import {Layer, Source, useMap} from "react-map-gl/mapbox"
+
+import {colors} from "../config/theme"
+import {mapColors} from "../config/map-colors"
 import {useMonthFeatureStates} from "../hooks/use-month-feature-states"
+import {statusAt} from "../utils/tiles-timeline"
+import {getZoomValue} from "../utils/zoom-value"
+
+const OLD_COLOR = chroma(colors.secondary).darken(1.2).hex()
+const NEW_COLOR = chroma(colors.primary).darken(1).hex()
+const SELECTED_COLOR = chroma(colors.primary).darken(1.5).hex()
 
 // `stubs` are hidden under `hideUntil` and from `showUntil` (0 for never)
 const activitiesToFeatureCollections = (activities) => {
@@ -93,17 +101,14 @@ export const getActivityMonths = (activities, yearMonths) => {
   }
 }
 
-// In their month, `replacedIds` are drawn whole by `SportNewTracksMapLayer`
 export const SportActivitiesMapLayer = ({
   id,
   activities,
   activityMonths,
   monthIndex,
-  replacedIds = EMPTY,
-  onClick,
+  replacedIds,
 }) => {
-  const theme = useContext(ThemeContext)
-  const map = useContext(MapContext)
+  const map = useMap().current?.getMap()
   const stubsId = `${id}_stubs`
 
   const [partsData, stubsData] = useMemo(
@@ -139,27 +144,6 @@ export const SportActivitiesMapLayer = ({
     return () => setReplaced(false)
   }, [map, id, stubsId, replacedIds])
 
-  // A shade darker than the tiles, filled with the same colors
-  const paints = useMemo(() => {
-    const oldColor = chroma(theme.colors.secondary).darken(1.2).hex()
-    const newColor = chroma(theme.colors.primary).darken(1).hex()
-
-    return {
-      old: {"line-color": oldColor, "line-width": OLD_WIDTH},
-      new: {"line-color": newColor, "line-width": NEW_WIDTH},
-      oldStubs: {
-        "line-color": oldColor,
-        "line-width": OLD_WIDTH,
-        "line-opacity": STUBS_OPACITY,
-      },
-      newStubs: {
-        "line-color": newColor,
-        "line-width": NEW_WIDTH,
-        "line-opacity": STUBS_OPACITY,
-      },
-    }
-  }, [theme])
-
   return (
     <>
       <Source id={id} type="geojson" data={partsData} promoteId="id" />
@@ -169,32 +153,32 @@ export const SportActivitiesMapLayer = ({
         type="line"
         source={id}
         layout={LAYOUT}
-        paint={paints.old}
-        before={BEFORE}
+        paint={PAINTS.old}
+        beforeId={BEFORE}
       />
       <Layer
         id={stubsId}
         type="line"
         source={stubsId}
         layout={LAYOUT}
-        paint={paints.oldStubs}
-        before={BEFORE}
+        paint={PAINTS.oldStubs}
+        beforeId={BEFORE}
       />
       <Layer
         id={`${id}_new`}
         type="line"
         source={id}
         layout={LAYOUT}
-        paint={paints.new}
-        before={BEFORE}
+        paint={PAINTS.new}
+        beforeId={BEFORE}
       />
       <Layer
         id={`${stubsId}_new`}
         type="line"
         source={stubsId}
         layout={LAYOUT}
-        paint={paints.newStubs}
-        before={BEFORE}
+        paint={PAINTS.newStubs}
+        beforeId={BEFORE}
       />
       {/* Invisible and wider than the track: at 1.5 px, aiming at a line is
           close to impossible */}
@@ -203,16 +187,149 @@ export const SportActivitiesMapLayer = ({
         type="line"
         source={id}
         paint={ACTIVITIES_HIT_PAINT}
-        before={BEFORE}
-        onClick={onClick}
+        beforeId={BEFORE}
       />
     </>
   )
 }
 
-const EMPTY = []
+const PAINTS = {
+  old: {"line-color": OLD_COLOR, "line-width": OLD_WIDTH},
+  new: {"line-color": NEW_COLOR, "line-width": NEW_WIDTH},
+  oldStubs: {
+    "line-color": OLD_COLOR,
+    "line-width": OLD_WIDTH,
+    "line-opacity": STUBS_OPACITY,
+  },
+  newStubs: {
+    "line-color": NEW_COLOR,
+    "line-width": NEW_WIDTH,
+    "line-opacity": STUBS_OPACITY,
+  },
+}
 
 const ACTIVITIES_HIT_PAINT = {"line-width": HIT_WIDTH, "line-opacity": 0}
+
+const MONTH_TRACKS_WIDTH = getZoomValue([0.8, 1.5, 2.5])
+const HALO_WIDTH = getZoomValue([2.4, 3.2, 5.5])
+const HIGHLIGHT_WIDTH = getZoomValue([1.6, 2.5, 4])
+const HIGHLIGHT_HALO_WIDTH = getZoomValue([2.6, 3.8, 7])
+const HIT_RADIUS = 6
+const STUB_ZOOM_RANGE = [ZOOM_STEPS[0] - 1, ZOOM_STEPS[ZOOM_STEPS.length - 1]]
+
+const isStubShown = ({hideUntil, showUntil}, zoom) =>
+  hideUntil <= zoom && (showUntil === 0 || showUntil > zoom)
+
+const findTrackId = (map, point, layerIds) => {
+  const zoom = Math.min(
+    Math.max(Math.floor(map.getZoom()), STUB_ZOOM_RANGE[0]),
+    STUB_ZOOM_RANGE[1]
+  )
+  const features = map.queryRenderedFeatures(
+    [
+      [point.x - HIT_RADIUS, point.y - HIT_RADIUS],
+      [point.x + HIT_RADIUS, point.y + HIT_RADIUS],
+    ],
+    {layers: layerIds}
+  )
+
+  return features.find(
+    ({properties}) =>
+      properties.hideUntil === undefined || isStubShown(properties, zoom)
+  )?.properties.id
+}
+
+export const SportMonthTracksMapLayer = ({
+  id,
+  activities,
+  selectedId,
+  onTrackClick,
+  onBlankClick,
+}) => {
+  const map = useMap().current?.getMap()
+  const stubsId = `${id}_stubs`
+  const [hoveredId, setHoveredId] = useState(null)
+
+  useEffect(() => {
+    if (!map) return
+
+    const layerIds = [`${id}_track`, `${stubsId}_track`]
+    const handleMove = ({point}) => {
+      const trackId = findTrackId(map, point, layerIds) ?? null
+
+      map.getCanvas().style.cursor = trackId ? "pointer" : ""
+      setHoveredId(trackId)
+    }
+    const handleClick = ({point, lngLat}) => {
+      const trackId = findTrackId(map, point, layerIds)
+
+      if (trackId) onTrackClick(trackId, lngLat)
+      else onBlankClick()
+    }
+
+    map.on("mousemove", handleMove)
+    map.on("click", handleClick)
+
+    return () => {
+      map.off("mousemove", handleMove)
+      map.off("click", handleClick)
+      map.getCanvas().style.cursor = ""
+    }
+  }, [map, id, stubsId, onTrackClick, onBlankClick])
+
+  const [partsData, stubsData] = useMemo(
+    () => activitiesToFeatureCollections(activities),
+    [activities]
+  )
+  const highlightFilter = ["==", ["get", "id"], hoveredId ?? selectedId ?? ""]
+  const sources = [
+    {id, extraPaint: {}},
+    {id: stubsId, extraPaint: {"line-opacity": STUBS_OPACITY}},
+  ]
+  const lines = [
+    {name: "halo", color: mapColors.trackHalo, width: HALO_WIDTH},
+    {name: "track", color: mapColors.track, width: MONTH_TRACKS_WIDTH},
+    {
+      name: "highlight_halo",
+      color: mapColors.trackHalo,
+      width: HIGHLIGHT_HALO_WIDTH,
+      filter: highlightFilter,
+    },
+    {
+      name: "highlight",
+      color: mapColors.trackHighlight,
+      width: HIGHLIGHT_WIDTH,
+      filter: highlightFilter,
+    },
+  ]
+
+  return (
+    <>
+      {sources.map(({id: sourceId}, index) => (
+        <Source
+          key={sourceId}
+          id={sourceId}
+          type="geojson"
+          data={index === 0 ? partsData : stubsData}
+        />
+      ))}
+      {lines.flatMap(({name, color, width, filter}) =>
+        sources.map(({id: sourceId, extraPaint}) => (
+          <Layer
+            key={`${sourceId}_${name}`}
+            id={`${sourceId}_${name}`}
+            type="line"
+            source={sourceId}
+            layout={LAYOUT}
+            {...(filter && {filter})}
+            paint={{"line-color": color, "line-width": width, ...extraPaint}}
+            beforeId={BEFORE}
+          />
+        ))
+      )}
+    </>
+  )
+}
 
 const toFeatureCollection = (tracks) => ({
   type: "FeatureCollection",
@@ -223,24 +340,13 @@ const toFeatureCollection = (tracks) => ({
   })),
 })
 
-// The whole tracks of the activities bringing new tiles, in their month only
 export const SportNewTracksMapLayer = ({
   id,
   tracks,
   activityMonths,
   monthIndex,
-  onClick,
 }) => {
-  const theme = useContext(ThemeContext)
-
   const data = useMemo(() => toFeatureCollection(tracks), [tracks])
-  const paint = useMemo(
-    () => ({
-      "line-color": chroma(theme.colors.primary).darken(1).hex(),
-      "line-width": ["case", isStatus("new"), 1.5, 0],
-    }),
-    [theme]
-  )
 
   useMonthFeatureStates(
     id,
@@ -257,19 +363,23 @@ export const SportNewTracksMapLayer = ({
         type="line"
         source={id}
         layout={TRACK_LAYOUT}
-        paint={paint}
-        before={BEFORE}
+        paint={NEW_TRACKS_PAINT}
+        beforeId={BEFORE}
       />
       <Layer
         id={`${id}_hit`}
         type="line"
         source={id}
         paint={NEW_TRACKS_HIT_PAINT}
-        before={BEFORE}
-        onClick={onClick}
+        beforeId={BEFORE}
       />
     </>
   )
+}
+
+const NEW_TRACKS_PAINT = {
+  "line-color": NEW_COLOR,
+  "line-width": ["case", isStatus("new"), 1.5, 0],
 }
 
 const NEW_TRACKS_HIT_PAINT = {
@@ -277,19 +387,9 @@ const NEW_TRACKS_HIT_PAINT = {
   "line-opacity": 0,
 }
 
-// The whole tracks of the selected activities, cuts included, over everything
-// else (see the `tracks` written by gatsby-node.js)
+// Uncut tracks (see `tracks.json`)
 export const SportTracksMapLayer = ({id, tracks}) => {
-  const theme = useContext(ThemeContext)
-
   const data = useMemo(() => toFeatureCollection(tracks), [tracks])
-  const paint = useMemo(
-    () => ({
-      "line-color": chroma(theme.colors.primary).darken(1.5).hex(),
-      "line-width": 4,
-    }),
-    [theme]
-  )
 
   return (
     <>
@@ -299,11 +399,13 @@ export const SportTracksMapLayer = ({id, tracks}) => {
         type="line"
         source={id}
         layout={TRACK_LAYOUT}
-        paint={paint}
-        before={BEFORE}
+        paint={SELECTED_PAINT}
+        beforeId={BEFORE}
       />
     </>
   )
 }
+
+const SELECTED_PAINT = {"line-color": SELECTED_COLOR, "line-width": 4}
 
 const TRACK_LAYOUT = {"line-join": "round", "line-cap": "round"}

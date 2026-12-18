@@ -1,22 +1,22 @@
+import "@fortawesome/fontawesome-svg-core/styles.css"
+
+import {config} from "@fortawesome/fontawesome-svg-core"
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome"
-import React from "react"
 
-import {Text} from "./text"
+import {cn} from "../utils/cn"
 
-export const Icon = ({icon, css, gradient, ...props}) => (
-  <Text
-    as={FontAwesomeIcon}
+// Imported, not injected at hydration: unsized icons wrapped the metadata
+config.autoAddCss = false
+
+export const Icon = ({icon, gradient, className, ...props}) => (
+  <FontAwesomeIcon
     icon={icon}
-    css={{
-      "&&": {
-        height: "1em",
-        fontSize: "20px",
-        "& path:first-child": gradient && {
-          fill: "url(#svg-gradient)",
-        },
-        ...css,
-      },
-    }}
+    className={cn(
+      "h-[1em]",
+      "text-[20px]",
+      gradient && "[&_path:first-child]:fill-[url(#svg-gradient)]",
+      className
+    )}
     {...props}
   />
 )

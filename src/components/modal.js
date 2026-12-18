@@ -1,45 +1,27 @@
-import {ThemeContext} from "css-system"
-import React, {useContext} from "react"
-import ReactDOM from "react-dom"
+"use client"
 
-import {View} from "./view"
+import {Dialog, Modal as AriaModal, ModalOverlay} from "react-aria-components"
 
-const Modal = ({isOpen, onClose, children, css}) => {
-  const theme = useContext(ThemeContext)
+import {cn} from "../utils/cn"
 
-  if (!isOpen) return null
-
-  return ReactDOM.createPortal(
-    <View
-      css={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        width: "100vw",
-        height: "100vh",
-        zIndex: 2,
-      }}
-      onClick={onClose}
-    >
-      <View
-        css={{
-          p: 2,
-          bg: "backgroundLight",
-          boxShadow: theme.boxShadow,
-          color: "text",
-          borderRadius: 2,
-          position: "relative",
-          margin: "auto",
-          maxWidth: "500px",
-          width: "80%",
-          ...css,
-        }}
+export const Modal = ({isOpen, onClose, children, className}) => (
+  <ModalOverlay
+    isOpen={isOpen}
+    onOpenChange={(open) => !open && onClose?.()}
+    isDismissable
+    className="fixed inset-0 z-2 flex h-screen w-screen"
+  >
+    <AriaModal className="m-auto w-4/5 max-w-[500px]">
+      <Dialog
+        className={cn(
+          "relative rounded-2 bg-background-light p-2 text-text shadow-box outline-none",
+          className
+        )}
       >
         {children}
-      </View>
-    </View>,
-    document.body
-  )
-}
+      </Dialog>
+    </AriaModal>
+  </ModalOverlay>
+)
 
 export default Modal

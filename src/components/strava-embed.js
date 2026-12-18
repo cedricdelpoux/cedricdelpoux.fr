@@ -11,9 +11,7 @@ import {
   faRunning,
   faThumbsUp,
 } from "@fortawesome/pro-light-svg-icons"
-import React from "react"
 
-import {useMapbox} from "../hooks/use-mapbox"
 import {
   metersPerSecondTokmPerHour,
   metersToKilometers,
@@ -27,20 +25,20 @@ import {Text} from "./text"
 import {Title} from "./title"
 import {View} from "./view"
 
-const Data = ({icon, text, css}) => (
-  <Text css={css}>
-    <Icon
-      icon={icon}
-      css={{
-        fontSize: 5,
-        mr: 1,
-      }}
-      gradient
-    />
+const MAP_STYLE = "mapbox/satellite-streets-v11"
+const MAP_PATH_COLOR = "5ddb95"
+
+const getMapUrl = (polyline) =>
+  `https://api.mapbox.com/styles/v1/${MAP_STYLE}/static/path+${MAP_PATH_COLOR}(${encodeURIComponent(polyline)})/auto/300x180@2x?access_token=${process.env.NEXT_PUBLIC_MAPBOX_TOKEN}&logo=false&attribution=false`
+
+const Data = ({icon, text, className}) => (
+  <Text className={className}>
+    <Icon icon={icon} className="mr-1 text-5" gradient />
     <Text>{text}</Text>
   </Text>
 )
 
+// The attributes come from the `render` of remark-strava, so everything is a string
 export const StravaEmbed = ({
   id,
   type,
@@ -55,106 +53,65 @@ export const StravaEmbed = ({
   polyline,
   total_elevation_gain,
   photo,
-}) => {
-  const mapUrl = useMapbox({
-    polyline,
-    style: "mapbox/satellite-streets-v11",
-    width: 300,
-    height: 180,
-  })
-
-  return (
-    <Paper
-      css={{
-        position: "relative",
-        gap: 2,
-        fontSize: 3,
-      }}
-    >
-      <Title css={{fontSize: 4, fontWeight: "bold", mx: 4}}>{name}</Title>
-      <View
-        css={{
-          flexDirection: "row",
-          justifyContent: "center",
-          gap: 2,
-          flexWrap: "wrap",
-        }}
-      >
-        <Data icon={faCalendar} text={start_date} />
-        <Data icon={faRoad} text={`${metersToKilometers(distance)} km`} />
-        <Data icon={faMountains} text={`${total_elevation_gain} d+`} />
-        <Data
-          icon={faRabbitFast}
-          text={`${metersPerSecondTokmPerHour(average_speed)} km/h`}
+}) => (
+  <Paper className="relative gap-2 text-3">
+    <Title as="div" className="mx-4 text-4 font-bold">
+      {name}
+    </Title>
+    <View className="flex-row flex-wrap justify-center gap-2">
+      <Data icon={faCalendar} text={start_date} />
+      <Data icon={faRoad} text={`${metersToKilometers(distance)} km`} />
+      <Data icon={faMountains} text={`${total_elevation_gain} d+`} />
+      <Data
+        icon={faRabbitFast}
+        text={`${metersPerSecondTokmPerHour(average_speed)} km/h`}
+      />
+    </View>
+    <View className="flex-row gap-2">
+      <View as={Link} to={getStravaActivityUrl(id)} className="flex-1 bg-none!">
+        <img
+          src={getMapUrl(polyline)}
+          alt={`Activity map ${id}`}
+          width={600}
+          height={360}
+          className="h-auto w-full bg-black/20"
         />
       </View>
-      <View css={{flexDirection: "row", gap: 2}}>
+      {photo && photo !== "null" && (
         <View
           as={Link}
           to={getStravaActivityUrl(id)}
-          css={{flex: 1, background: "unset !important"}}
+          className="relative hidden flex-1 bg-none! bg-black/20 m:flex"
         >
-          <View
-            as="img"
-            src={mapUrl}
-            alt={`Activity map ${id}`}
-            css={{maxWidth: "100%"}}
+          <img
+            src={photo}
+            alt={`Photo ${id}`}
+            className="absolute inset-0 size-full object-cover"
           />
         </View>
-        {photo && (
-          <View
-            as={Link}
-            to={getStravaActivityUrl(id)}
-            css={{
-              display: {_: "none", m: "flex"},
-              flex: 1,
-              background: "unset !important",
-            }}
-          >
-            <View
-              as="img"
-              src={photo}
-              css={{height: "100%", objectFit: "cover"}}
-              alt={`Photo ${id}`}
-            />
-          </View>
-        )}
-      </View>
-      <View
-        css={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-          flexWrap: "wrap",
-          gap: 2,
-        }}
-      >
-        <Data icon={faThumbsUp} text={kudos_count} />
-        <Data icon={faMessage} text={comment_count} />
-        <Button
-          as={Link}
-          to={getStravaActivityUrl(id)}
-          icon={faStrava}
-          text="Strava"
-          inset="2px"
-          css={{order: {_: 5, s: 3}, mt: {_: 2, s: "unset"}}}
-        />
-        <Data icon={faFire} text={calories} css={{order: {_: 3, s: 4}}} />
-        <Data
-          icon={faFaceTongueSweat}
-          text={suffer_score}
-          css={{order: {_: 4, s: 5}}}
-        />
-      </View>
-      <PaperIcon
-        icon={type === "Ride" ? faBiking : faRunning}
-        css={{
-          mt: 0,
-          position: "absolute",
-          top: 3,
-          left: 3,
-        }}
+      )}
+    </View>
+    <View className="flex-row flex-wrap items-center justify-center gap-2">
+      <Data icon={faThumbsUp} text={kudos_count} />
+      <Data icon={faMessage} text={comment_count} />
+      <Button
+        as={Link}
+        to={getStravaActivityUrl(id)}
+        icon={faStrava}
+        text="Strava"
+        inset="2px"
+        className="order-5 mt-2 s:order-3 s:mt-0"
       />
-    </Paper>
-  )
-}
+      <Data icon={faFire} text={calories} className="order-3 s:order-4" />
+      <Data
+        icon={faFaceTongueSweat}
+        text={suffer_score}
+        className="order-4 s:order-5"
+      />
+    </View>
+    <PaperIcon
+      icon={type === "Ride" ? faBiking : faRunning}
+      className="absolute left-3 top-3 mt-0"
+    />
+  </Paper>
+)

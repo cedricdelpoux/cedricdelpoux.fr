@@ -1,15 +1,9 @@
-import React, {
-  memo,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
-import {ThemeContext} from "css-system"
+"use client"
+
+import {memo, useCallback, useEffect, useMemo, useRef, useState} from "react"
 import {useIntl} from "react-intl"
 
+import {cn} from "../utils/cn"
 import {Text} from "./text"
 import {View} from "./view"
 
@@ -17,7 +11,6 @@ const TRACK_HEIGHT = 6
 const THUMB_SIZE = 18
 const RULER_HEIGHT = 30
 const TOOLTIP_GAP = 6
-const RANGE_CLASS_NAME = "map-timeline-range"
 
 // The most year labels the ruler shows on each breakpoint before they overlap
 const MAX_YEAR_LABELS = {_: 8, s: 12}
@@ -26,16 +19,13 @@ const noop = () => {}
 
 const thumbRatio = (index, max) => (max > 0 ? index / max : 1)
 
-// Where the thumb's center is at `index`: the thumb never overflows the
-// input, so its center runs from half a thumb to the end minus half a thumb
+// The thumb never overflows the input, so its center runs from half a thumb to the end minus half a thumb
 const thumbCenter = (index, max) =>
   `calc(${THUMB_SIZE / 2}px + (100% - ${THUMB_SIZE}px) * ${thumbRatio(
     index,
     max
   )})`
 
-// A tick per month, longer on January, labelled with the year as long as the
-// labels have room, every few years otherwise
 const Ruler = memo(({yearMonths}) => {
   const max = yearMonths.length - 1
   const yearsCount = yearMonths.filter((yearMonth) =>
@@ -49,7 +39,8 @@ const Ruler = memo(({yearMonths}) => {
   return (
     <View
       aria-hidden
-      css={{position: "relative", height: RULER_HEIGHT, pointerEvents: "none"}}
+      className="pointer-events-none relative"
+      style={{height: RULER_HEIGHT}}
     >
       {yearMonths.map((yearMonth, index) => {
         const [year, month] = yearMonth.split("-")
@@ -58,38 +49,25 @@ const Ruler = memo(({yearMonths}) => {
         return (
           <View
             key={yearMonth}
-            css={{
-              position: "absolute",
-              bottom: 0,
-              alignItems: "center",
-              transform: "translateX(-50%)",
-            }}
+            className="absolute bottom-0 -translate-x-1/2 items-center"
             style={{left: thumbCenter(index, max)}}
           >
             {isYear && (
               <Text
-                css={{
-                  display: {
-                    _: year % yearSteps._ === 0 ? "block" : "none",
-                    s: year % yearSteps.s === 0 ? "block" : "none",
-                    m: "block",
-                  },
-                  fontSize: 1,
-                  fontWeight: "bold",
-                  lineHeight: 1.6,
-                  whiteSpace: "nowrap",
-                }}
+                className={cn(
+                  "text-1 leading-[1.6] font-bold whitespace-nowrap m:block",
+                  year % yearSteps._ === 0 ? "block" : "hidden",
+                  year % yearSteps.s === 0 ? "s:block" : "s:hidden"
+                )}
               >
                 {year}
               </Text>
             )}
             <View
-              css={{
-                width: 1,
-                height: isYear ? 10 : 4,
-                bg: "text",
-                opacity: isYear ? 0.8 : 0.3,
-              }}
+              className={cn(
+                "w-px bg-text",
+                isYear ? "h-[10px] opacity-80" : "h-[4px] opacity-30"
+              )}
             />
           </View>
         )
@@ -98,20 +76,15 @@ const Ruler = memo(({yearMonths}) => {
   )
 })
 
-// The months of `yearMonths` as a ruler above the map, `children`, and a
-// gradient track on the map's top edge, filled up to the current month. The
-// thumb carries the name of that month. It can be dragged, or moved with the
-// arrow keys, when `onIndexChange` is given, which a drag only calls once the
-// thumb is released.
+// Draggable only when `onIndexChange` is given, which a drag calls once the thumb is released
 export const MapTimeline = ({
   yearMonths,
   index: committedIndex,
   onIndexChange,
   children,
-  css,
+  className,
   containerRef,
 }) => {
-  const theme = useContext(ThemeContext)
   const intl = useIntl()
   const max = yearMonths.length - 1
   const isInteractive = Boolean(onIndexChange)
@@ -164,98 +137,39 @@ export const MapTimeline = ({
     [yearMonths, index, intl.locale]
   )
 
-  // The thumb's pseudo-elements are vendor specific, and a browser throws
-  // when `insertRule` hands it a selector it does not know, which is how
-  // css-system adds its rules. In a `<style>` element, it only drops that
-  // rule instead.
-  const thumb = `
-    width: ${THUMB_SIZE}px;
-    height: ${THUMB_SIZE}px;
-    border-radius: 50%;
-    border: 3px solid ${theme.colors.primary};
-    background: ${theme.colors.background};
-    cursor: ${isInteractive ? "pointer" : "default"};
-    transition: transform ${theme.transition};
-  `
-  const track = `
-    height: ${THUMB_SIZE}px;
-    background: transparent;
-  `
-  const rangeCss = `
-    .${RANGE_CLASS_NAME}::-webkit-slider-runnable-track {${track}}
-    .${RANGE_CLASS_NAME}::-moz-range-track {${track}}
-    .${RANGE_CLASS_NAME}::-webkit-slider-thumb {
-      ${thumb}
-      -webkit-appearance: none;
-    }
-    .${RANGE_CLASS_NAME}::-moz-range-thumb {${thumb}}
-    .${RANGE_CLASS_NAME}:hover::-webkit-slider-thumb,
-    .${RANGE_CLASS_NAME}:focus-visible::-webkit-slider-thumb {
-      transform: scale(${isInteractive ? 1.2 : 1});
-    }
-    .${RANGE_CLASS_NAME}:hover::-moz-range-thumb,
-    .${RANGE_CLASS_NAME}:focus-visible::-moz-range-thumb {
-      transform: scale(${isInteractive ? 1.2 : 1});
-    }
-  `
-
   return (
-    <View css={{alignSelf: "stretch", ...css}}>
-      <style>{rangeCss}</style>
+    <View className={cn("self-stretch", className)}>
       <Ruler yearMonths={yearMonths} />
-      <View
-        ref={containerRef}
-        css={{
-          position: "relative",
-          "&:fullscreen": {
-            bg: "background",
-            "& > div:first-of-type": {height: "100%", borderRadius: 0},
-            "& > div:first-of-type > div:first-child": {
-              height: "100% !important",
-              aspectRatio: "auto !important",
-              borderRadius: 0,
-            },
-          },
-        }}
-      >
+      <View ref={containerRef} className="map-timeline relative">
         {/* Clipped to the map's rounded corners, the track follows them */}
-        <View
-          css={{
-            position: "relative",
-            borderRadius: 2,
-            overflow: "hidden",
-            // Out of the way of the month under the thumb
-            "& .mapboxgl-ctrl-top-left, & .mapboxgl-ctrl-top-right": {
-              top: "36px",
-            },
-          }}
-        >
+        <View className="relative overflow-hidden rounded-2 [&_.mapboxgl-ctrl-top-left]:top-[36px] [&_.mapboxgl-ctrl-top-right]:top-[36px]">
           {children}
+          {/* `View` animates its background, the fill would lag behind the
+              thumb while dragging */}
           <View
-            css={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: TRACK_HEIGHT,
-              zIndex: 1,
-              pointerEvents: "none",
-              // `View` animates its background, the fill would lag behind
-              // the thumb while dragging
-              transitionProperty: "none",
-            }}
-            // Filled up to the thumb's center, which is where the ticks are
+            className="pointer-events-none absolute inset-x-0 top-0 z-1 bg-no-repeat transition-none"
             style={{
-              backgroundImage: `${theme.colors.gradient}, linear-gradient(${theme.colors.backgroundLight}, ${theme.colors.backgroundLight})`,
+              height: TRACK_HEIGHT,
+              backgroundImage:
+                "var(--gradient), linear-gradient(var(--background-light), var(--background-light))",
               backgroundSize: `${thumbCenter(index, max)} 100%, 100% 100%`,
-              backgroundRepeat: "no-repeat",
             }}
           />
         </View>
         <View
           as="input"
           type="range"
-          className={RANGE_CLASS_NAME}
+          className={cn(
+            "map-timeline-range absolute left-0 z-1 m-0 w-full appearance-none bg-transparent outline-none",
+            isInteractive
+              ? "cursor-pointer"
+              : "pointer-events-none cursor-default"
+          )}
+          data-interactive={isInteractive ? "" : undefined}
+          style={{
+            top: TRACK_HEIGHT / 2 - THUMB_SIZE / 2,
+            height: THUMB_SIZE,
+          }}
           aria-label={label}
           min={0}
           max={max}
@@ -271,44 +185,12 @@ export const MapTimeline = ({
                 }
               : undefined
           }
-          css={{
-            position: "absolute",
-            top: TRACK_HEIGHT / 2 - THUMB_SIZE / 2,
-            left: 0,
-            width: "100%",
-            height: THUMB_SIZE,
-            zIndex: 1,
-            m: 0,
-            appearance: "none",
-            "-webkit-appearance": "none",
-            background: "transparent",
-            outline: "none",
-          }}
-          style={{
-            pointerEvents: isInteractive ? "auto" : "none",
-            cursor: isInteractive ? "pointer" : "default",
-          }}
         />
-        {/* Shifted towards the ends of the track so that it never overflows */}
         <Text
           aria-hidden
-          css={{
-            position: "absolute",
-            top: TRACK_HEIGHT / 2 + THUMB_SIZE / 2 + TOOLTIP_GAP,
-            px: 1,
-            borderRadius: 1,
-            bg: "background",
-            boxShadow: theme.boxShadow,
-            fontSize: 1,
-            fontWeight: "bold",
-            lineHeight: 1.8,
-            whiteSpace: "nowrap",
-            zIndex: 1,
-            pointerEvents: "none",
-            transitionProperty: "none",
-            "&::first-letter": {textTransform: "uppercase"},
-          }}
+          className="pointer-events-none absolute z-1 rounded-1 bg-background px-1 text-1 leading-[1.8] font-bold whitespace-nowrap shadow-box transition-none first-letter:uppercase"
           style={{
+            top: TRACK_HEIGHT / 2 + THUMB_SIZE / 2 + TOOLTIP_GAP,
             left: thumbCenter(index, max),
             transform: `translateX(${-100 * thumbRatio(index, max)}%)`,
           }}

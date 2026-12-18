@@ -1,41 +1,42 @@
+"use client"
+
 import {faYoutube} from "@fortawesome/free-brands-svg-icons"
 import {faEye, faThumbsUp} from "@fortawesome/pro-light-svg-icons"
-import {FontAwesomeIcon} from "@fortawesome/react-fontawesome"
-import {graphql} from "gatsby"
-import {GatsbyImage, getImage} from "gatsby-plugin-image"
-import React, {useState} from "react"
+import Image from "next/image"
+import {useState} from "react"
 
+import {cn} from "../utils/cn"
+import {Icon} from "./icon"
 import {Link} from "./link"
 import {Paper, PaperMetadata} from "./paper"
 import {Title} from "./title"
 import {View} from "./view"
 
+const youtubeUrl = (id) => `https://www.youtube.com/watch?v=${id}`
+
+const PlayIcon = ({className}) => (
+  <Icon
+    icon={faYoutube}
+    className={cn(
+      "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
+      "[&>path]:[fill:var(--background)] [&>path]:[stroke-width:16px] [&>path]:[stroke:url(#svg-gradient)]",
+      className
+    )}
+  />
+)
+
 export const PaperVideo = ({id, title, cover, statistics}) => {
-  const [showYoutube, setShowYoutube] = useState(cover ? false : true)
-  const autoplay = cover ? 1 : 0
+  const [showYoutube, setShowYoutube] = useState(!cover)
   const props = showYoutube
-    ? {
-        to: `https://www.youtube.com/watch?v=${id}`,
-      }
-    : {
-        onClick: () => setShowYoutube(true),
-      }
+    ? {to: youtubeUrl(id)}
+    : {onClick: () => setShowYoutube(true)}
+
   return (
     <Paper
-      key={id}
-      css={{
-        pt: 3,
-        pb: 0,
-        px: 0,
-        gap: 2,
-        "&:hover svg > path": {
-          fill: "url(#svg-gradient)",
-          stroke: "#fff",
-        },
-      }}
+      className="gap-2 px-0 pt-3 pb-0 hover:[&_svg>path]:[fill:url(#svg-gradient)] hover:[&_svg>path]:[stroke:#fff]"
       {...props}
     >
-      <Title as="h2" css={{m: 0, px: 3}}>
+      <Title as="h2" className="m-0 px-3">
         {title}
       </Title>
       <PaperMetadata
@@ -44,52 +45,24 @@ export const PaperVideo = ({id, title, cover, statistics}) => {
           {icon: faThumbsUp, label: statistics.likeCount},
         ]}
       />
-      <View
-        css={{
-          position: "relative",
-          width: "100%",
-        }}
-      >
+      <View className="relative aspect-video w-full">
         {showYoutube ? (
-          <View
-            key="iframe"
-            as="iframe"
-            src={`https://www.youtube.com/embed/${id}?autoplay=${autoplay}`}
-            frameBorder="0"
-            allowFullScreen="allowfullscreen"
+          <iframe
+            src={`https://www.youtube.com/embed/${id}?autoplay=${cover ? 1 : 0}`}
+            allowFullScreen
             title={title}
-            css={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-            }}
+            className="absolute inset-0 size-full border-0"
           />
         ) : (
           <>
-            <View
-              key="cover"
-              as={GatsbyImage}
-              image={getImage(cover)}
+            <Image
+              src={cover}
               alt={title}
+              fill
+              sizes="(min-width: 1024px) 330px, (min-width: 512px) 50vw, 100vw"
+              className="object-cover"
             />
-            <View
-              as={FontAwesomeIcon}
-              icon={faYoutube}
-              css={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                fontSize: "64px",
-                "& > path": {
-                  fill: "background",
-                  stroke: "url(#svg-gradient)",
-                  strokeWidth: "16px",
-                },
-              }}
-            />
+            <PlayIcon className="text-[64px]" />
           </>
         )}
       </View>
@@ -97,57 +70,22 @@ export const PaperVideo = ({id, title, cover, statistics}) => {
   )
 }
 
-export const PaperVideoCompact = ({id, title, cover, css}) => {
-  return (
-    <View
-      as={Link}
-      to={`https://www.youtube.com/watch?v=${id}`}
-      css={{
-        borderRadius: 2,
-        overflow: "hidden",
-        width: "100%",
-        justifyContent: "center",
-        aspectRatio: "16 / 9",
-        position: "relative",
-        "&:hover svg > path": {
-          fill: "url(#svg-gradient)",
-        },
-        ...css,
-      }}
-    >
-      <View key="cover" as={GatsbyImage} image={getImage(cover)} alt={title} />
-      <View
-        as={FontAwesomeIcon}
-        icon={faYoutube}
-        css={{
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          fontSize: "3em",
-          "& > path": {
-            fill: "background",
-            stroke: "url(#svg-gradient)",
-            strokeWidth: "16px",
-          },
-        }}
-      />
-    </View>
-  )
-}
-
-export const query = graphql`
-  fragment PaperVideoFragment on YoutubeVideo {
-    id
-    title
-    cover {
-      childImageSharp {
-        gatsbyImageData(width: 500, placeholder: BLURRED)
-      }
-    }
-    statistics {
-      viewCount
-      likeCount
-    }
-  }
-`
+export const PaperVideoCompact = ({id, title, cover, className}) => (
+  <View
+    as={Link}
+    to={youtubeUrl(id)}
+    className={cn(
+      "relative aspect-video w-full justify-center overflow-hidden rounded-2 hover:[&_svg>path]:[fill:url(#svg-gradient)]",
+      className
+    )}
+  >
+    <Image
+      src={cover}
+      alt={title}
+      fill
+      sizes="(min-width: 512px) 330px, 100vw"
+      className="object-cover"
+    />
+    <PlayIcon className="text-[3em]" />
+  </View>
+)

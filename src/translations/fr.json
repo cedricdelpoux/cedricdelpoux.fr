@@ -38,5 +38,11 @@
   "sport.map.tile.hide-all": "Tout masquer",
   "sport.map.tile.loading": "Chargement…",
   "sport.map.play": "Lire",
+  "sport.year.zone.activities": "{count, plural, one {# autre activité} other {# autres activités}}",
+  "sport.year.zone.tiles": "Nouvelles tiles",
+  "sport.year.square.show": "Voir le grand carré",
+  "sport.year.square.hide": "Revenir aux activités",
+  "sport.year.legend.tiles": "{count, plural, one {# nouvelle tuile} other {# nouvelles tuiles}}",
+  "sport.year.legend.square": "Le grand carré passe de {from}×{from} à {to}×{to}",
   "sport.map.pause": "Pause"
 }

@@ -1,7 +1,9 @@
-import React, {useContext, useEffect, useState} from "react"
-import {MapContext} from "@urbica/react-map-gl"
+"use client"
+
+import {useEffect, useState} from "react"
 import {createPortal} from "react-dom"
 import {useIntl} from "react-intl"
+import {useMap} from "react-map-gl/mapbox"
 
 const PlayIcon = () => (
   <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden>
@@ -16,7 +18,7 @@ const PauseIcon = () => (
 )
 
 export const MapPlayControl = ({isPlaying, onClick}) => {
-  const map = useContext(MapContext)
+  const map = useMap().current?.getMap()
   const intl = useIntl()
   const [element, setElement] = useState(null)
 

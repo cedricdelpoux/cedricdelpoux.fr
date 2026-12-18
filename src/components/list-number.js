@@ -1,41 +1,15 @@
-import {ThemeContext} from "css-system"
-import React, {useContext} from "react"
-
+import {cn} from "../utils/cn"
 import {View} from "./view"
 
-export const ListNumber = ({children, css}) => {
-  const theme = useContext(ThemeContext)
-  return (
-    <View
-      as="ol"
-      css={{
-        display: "block",
-        counterReset: "li",
-        listStyleType: "none",
-        "& > li": {
-          counterIncrement: "li",
-          "&::before": {
-            content: "counter(li)",
-            display: "inline-block",
-            background: theme.colors.gradient,
-            color: "text",
-            "-webkit-background-clip": "text",
-            "-moz-background-clip": "text",
-            "-o-background-clip": "text",
-            "background-clip": "text",
-            "-webkit-text-fill-color": "transparent",
-            width: "1em",
-            ml: "-1.5em",
-            mr: "0.5em",
-            textAlign: "right",
-            direction: "rtl",
-            // mb: "2px",
-          },
-        },
-        ...css,
-      }}
-    >
-      {children}
-    </View>
-  )
-}
+export const ListNumber = ({children, className}) => (
+  <View
+    as="ol"
+    className={cn(
+      "block list-none [counter-reset:li]",
+      "[&>li]:[counter-increment:li] [&>li]:before:mr-[0.5em] [&>li]:before:ml-[-1.5em] [&>li]:before:inline-block [&>li]:before:w-[1em] [&>li]:before:bg-[image:var(--gradient)] [&>li]:before:bg-clip-text [&>li]:before:text-right [&>li]:before:text-transparent [&>li]:before:[direction:rtl] [&>li]:before:content-[counter(li)]",
+      className
+    )}
+  >
+    {children}
+  </View>
+)

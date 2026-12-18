@@ -1,4 +1,5 @@
-import {useSwitchTheme} from "@css-system/gatsby-plugin-css-system"
+"use client"
+
 import {
   faGithub,
   faInstagram,
@@ -7,136 +8,80 @@ import {
   faYoutube,
 } from "@fortawesome/free-brands-svg-icons"
 import {faRss} from "@fortawesome/pro-light-svg-icons"
-import {ThemeContext} from "css-system"
-import {navigate} from "gatsby"
-import {GoogleDocsContext} from "gatsby-source-google-docs"
-import React, {useCallback, useContext} from "react"
+import {useRouter} from "next/navigation"
 import {useIntl} from "react-intl"
 
-import {useMenu} from "../hooks/use-menu"
 import {stravaAthleteUrl} from "../utils/strava"
+import {useLanguagePaths} from "../utils/use-language-paths"
 import {Icon} from "./icon"
 import {Link} from "./link"
 import {Select} from "./select"
 import {Text} from "./text"
+import {ThemeSelect} from "./theme"
 import {View} from "./view"
 
-export const Footer = () => {
-  const intl = useIntl()
-  const theme = useContext(ThemeContext)
-  const {locale} = useContext(GoogleDocsContext)
-  const [themeKey, switchTheme] = useSwitchTheme()
-  const handleLocaleChange = useCallback((e) => {
-    const newLocale = e.target.value
-    const newUrl = newLocale === "en" ? "/en" : "/"
-    navigate(newUrl)
-  }, [])
-  const handleThemeChange = useCallback(
-    (e) => {
-      const newTheme = e.target.value
-      switchTheme(newTheme)
-    },
-    [switchTheme]
-  )
+const socials = [
+  {title: "Strava", icon: faStrava, to: stravaAthleteUrl},
+  {title: "Github", icon: faGithub, to: "https://github.com/cedricdelpoux"},
+  {title: "Twitter", icon: faTwitter, to: "https://twitter.com/cedricdelpoux"},
+  {
+    title: "Youtube",
+    icon: faYoutube,
+    to: "https://www.youtube.com/channel/UCuyZxPyDBbPYeGneo_7jY4g",
+  },
+  {
+    title: "Instagram",
+    icon: faInstagram,
+    to: "https://www.instagram.com/cedricdelpoux",
+  },
+  {title: "RSS", icon: faRss, to: "/rss.xml"},
+]
 
-  const menu = useMenu(locale)
+export const Footer = ({menu, locale, translations}) => {
+  const intl = useIntl()
+  const router = useRouter()
+  const languagePaths = useLanguagePaths(translations, locale)
+  const categories = Object.keys(menu.categories)
+
   return (
     <View
       as="footer"
-      css={{
-        gap: 3,
-        mx: "auto",
-        p: 2,
-        maxWidth: theme.breakpoints.m,
-        width: "100%",
-        color: "#fff",
-        "& a:hover": {
-          textDecoration: "underline",
-        },
-      }}
+      className="mx-auto w-full max-w-[1024px] gap-3 p-2 text-white [&_a]:hover:underline"
     >
-      <View
-        css={{
-          alignItems: {_: "center", s: "stretch"},
-          flexDirection: {_: "column", s: "row"},
-          gap: 2,
-          justifyContent: {s: "space-between"},
-        }}
-      >
-        <View
-          css={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 2,
-          }}
-        >
+      <View className="items-center gap-2 s:flex-row s:items-stretch s:justify-between">
+        <View className="flex-row items-center justify-center gap-2">
           <Text as="label">
-            {intl.formatMessage({
-              id: "footer.theme",
-            })}
-            <Select value={themeKey} onChange={handleThemeChange}>
+            {intl.formatMessage({id: "footer.theme"})}
+            <ThemeSelect>
               <option value="dark">
-                {intl.formatMessage({
-                  id: "footer.theme.dark",
-                })}
+                {intl.formatMessage({id: "footer.theme.dark"})}
               </option>
               <option value="light">
-                {intl.formatMessage({
-                  id: "footer.theme.light",
-                })}
+                {intl.formatMessage({id: "footer.theme.light"})}
               </option>
-            </Select>
+            </ThemeSelect>
           </Text>
           <Text as="label">
-            {intl.formatMessage({
-              id: "footer.language",
-            })}
-            <Select value={locale} onChange={handleLocaleChange}>
+            {intl.formatMessage({id: "footer.language"})}
+            <Select
+              value={locale}
+              onChange={(e) => router.push(languagePaths[e.target.value])}
+            >
               <option value="fr">Français</option>
               <option value="en">English</option>
             </Select>
           </Text>
         </View>
-        <View
-          css={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            gap: 2,
-          }}
-        >
-          <Link to={stravaAthleteUrl} title="Strava">
-            <Icon icon={faStrava} />
-          </Link>
-          <Link to="https://github.com/cedricdelpoux" title="Github">
-            <Icon icon={faGithub} />
-          </Link>
-          <Link to="https://twitter.com/cedricdelpoux" title="Twitter">
-            <Icon icon={faTwitter} />
-          </Link>
-          <Link
-            to="https://www.youtube.com/channel/UCuyZxPyDBbPYeGneo_7jY4g"
-            title="Youtube"
-          >
-            <Icon icon={faYoutube} />
-          </Link>
-          <Link to="https://www.instagram.com/cedricdelpoux" title="Instagram">
-            <Icon icon={faInstagram} />
-          </Link>
-          <Link to="/rss.xml" title="RSS">
-            <Icon icon={faRss} />
-          </Link>
+        <View className="flex-row items-center justify-end gap-2">
+          {socials.map(({title, icon, to}) => (
+            <Link key={title} to={to} title={title}>
+              <Icon icon={icon} />
+            </Link>
+          ))}
         </View>
       </View>
-      <View
-        css={{
-          mt: 0,
-          flexDirection: "row",
-          flexWrap: "wrap",
-        }}
-      >
-        {Object.keys(menu.categories).map((category) => (
+      <View className="mt-0 flex-row flex-wrap">
+        {categories.map((category) => (
           <Links
             key={category}
             root={menu.categories[category].root}
@@ -144,51 +89,34 @@ export const Footer = () => {
           />
         ))}
         <Links
-          root={{
-            name: intl.formatMessage({
-              id: "footer.links",
-            }),
-          }}
+          root={{name: intl.formatMessage({id: "footer.links"})}}
           items={[
             menu.items.about,
             menu.items.contact,
             {name: "RSS", path: "/rss.xml"},
             {
-              name: intl.formatMessage({
-                id: "footer.sitemap",
-              }),
+              name: intl.formatMessage({id: "footer.sitemap"}),
               path: "/sitemap.xml",
             },
-          ]}
+          ].filter(Boolean)}
         />
       </View>
-      <View
-        css={{
-          alignItems: "center",
-          textAlign: "center",
-        }}
-      >
-        {intl.formatMessage({
-          id: "footer.copyright",
-        })}
+      <View className="items-center text-center">
+        {intl.formatMessage({id: "footer.copyright"})}
       </View>
     </View>
   )
 }
 
 const Links = ({root, items}) => (
-  <View
-    css={{gap: 1, px: 1, mt: 2, flexBasis: {_: "100%", s: "50%", m: "25%"}}}
-  >
-    <View css={{fontWeight: "bold"}}>
+  <View className="mt-2 basis-full gap-1 px-1 s:basis-1/2 m:basis-1/4">
+    <View className="font-bold">
       {root.path ? <Link to={root.path}>{root.name}</Link> : root.name}
     </View>
-    <View as="ul" css={{borderLeft: "1px solid", pl: 2, my: 0}}>
+    <View as="ul" className="my-0 border-l pl-2">
       {items.map((item) => (
         <View as="li" key={item.path}>
-          <View as={Link} to={item.path}>
-            {item.name}
-          </View>
+          <Link to={item.path}>{item.name}</Link>
         </View>
       ))}
     </View>

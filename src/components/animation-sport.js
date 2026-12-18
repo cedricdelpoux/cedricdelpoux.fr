@@ -1,15 +1,12 @@
-import {ThemeContext} from "css-system"
-import React, {useContext} from "react"
-
+import {cn} from "../utils/cn"
 import {View} from "./view"
 
-export const AnimationSport = ({css, ...props}) => {
-  const theme = useContext(ThemeContext)
+export const AnimationSport = ({className, ...props}) => {
   return (
     <View
       as="svg"
       viewBox="310 310 100 300"
-      css={{filter: "url(#svg-shadow)", flex: 1, width: "100%", ...css}}
+      className={cn("w-full flex-1 [filter:url(#svg-shadow)]", className)}
       {...props}
     >
       <path
@@ -43,7 +40,7 @@ export const AnimationSport = ({css, ...props}) => {
       <path
         d="M359.61009,474.669544 C365.195769,474.669544 395.868088,488.68955 397.342241,488.689549 L388.111765,507.135548 C388.111765,507.135548 358.21381,501.229197 352.036558,498.391035 C341.442661,493.87105 347.163814,474.669544 359.61009,474.669544 Z"
         id="short-leftLeg"
-        fill={theme.colors.backgroundLight}
+        className="fill-background-light"
       >
         <animate
           attributeName="d"
@@ -127,7 +124,7 @@ export const AnimationSport = ({css, ...props}) => {
       <path
         d="M333.744135,469.077823 C333.988986,468.618703 334.026323,467.897753 335.156806,467.897753 C336.113512,467.897753 368.064493,474.585209 368.064493,474.585209 C369.190695,475.027134 369.213457,475.545557 368.551729,476.381358 C367.890001,477.217159 362.110275,487.745049 351.600848,486.503018 C341.588996,485.319792 329.398958,482.292954 333.744135,469.077823 Z"
         id="short"
-        fill={theme.colors.backgroundLight}
+        className="fill-background-light"
         style={{filter: "url(#svg-shadow)"}}
       />
       <path
@@ -161,7 +158,7 @@ export const AnimationSport = ({css, ...props}) => {
       <path
         d="M355.760341,488.837781 C352.495411,493.543723 327.156887,523.117804 327.156887,523.117804 L310.601078,508.464606 C310.601078,508.464606 330.972829,478.361575 333.988863,474.389036 C340.981382,464.430538 363.202865,480.180127 355.760341,488.837781 Z"
         id="short-rightLeg"
-        fill={theme.colors.backgroundLight}
+        className="fill-background-light"
         style={{filter: "url(#svg-shadow)"}}
       >
         <animate

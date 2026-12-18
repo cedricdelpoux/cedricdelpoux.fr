@@ -1,52 +1,33 @@
-import {LayoutPage} from "../layouts/page"
-import {Masonry} from "../components/masonry"
-import {PaperCountry} from "../components/paper-country"
-import React from "react"
-import {graphql} from "gatsby"
+import {getDocuments} from "next-google-docs/documents"
 
-const TravelCountries = ({
-  data: {
-    countries,
-    mdx: {
-      frontmatter: {name: title},
-    },
-  },
-  children,
-}) => {
+import {Masonry} from "../components/masonry"
+import {Mdx} from "../components/mdx"
+import {PaperCountry} from "../components/paper-country"
+import {getPlaceStats} from "../sources/cloudinary"
+import {LayoutPage} from "../layouts/page"
+
+export const TravelCountries = async ({metadata, markdown}) => {
+  const {name, locale = "fr"} = metadata
+  const countries = (await getDocuments()).filter(
+    (document) =>
+      document.template === "travel-country" &&
+      (document.locale || "fr") === locale
+  )
+  const stats = await Promise.all(
+    countries.map(({country}) => getPlaceStats(country))
+  )
+  const visited = countries
+    .map((document, i) => ({...document, ...stats[i]}))
+    .filter(({photosCount}) => photosCount > 0)
+    .sort((a, b) => b.lastVisitDate - a.lastVisitDate)
+
   return (
-    <LayoutPage title={title} body={children}>
+    <LayoutPage title={name} body={<Mdx source={markdown} />}>
       <Masonry>
-        {countries.nodes.map((node) => (
-          <PaperCountry key={node.id} {...node} />
+        {visited.map((country) => (
+          <PaperCountry key={country.id} metadata={country} locale={locale} />
         ))}
       </Masonry>
     </LayoutPage>
   )
 }
-
-export default TravelCountries
-
-export {MdxHead as Head} from "../components/seo"
-
-export const pageQuery = graphql`
-  query TravelCountries($slug: String!, $locale: String!) {
-    mdx(frontmatter: {slug: {eq: $slug}}) {
-      excerpt
-      frontmatter {
-        name
-      }
-    }
-    countries: allMdx(
-      filter: {
-        frontmatter: {locale: {eq: $locale}, template: {eq: "travel-country"}}
-        fields: {photosCount: {gt: 0}}
-      }
-      sort: {fields: {lastVisitDate: DESC}}
-    ) {
-      nodes {
-        id
-        ...PaperCountryFragment
-      }
-    }
-  }
-`

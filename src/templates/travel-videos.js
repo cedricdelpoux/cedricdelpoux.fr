@@ -1,52 +1,21 @@
-import {graphql} from "gatsby"
-import React from "react"
-
 import {Masonry} from "../components/masonry"
+import {Mdx} from "../components/mdx"
 import {PaperVideo} from "../components/paper-video"
 import {LayoutPage} from "../layouts/page"
+import {getAllVideos} from "../sources/youtube"
 
-const TravelVideos = ({
-  data: {
-    videos,
-    mdx: {
-      frontmatter: {name: title},
-    },
-  },
-  children,
-}) => {
+export const TravelVideos = async ({metadata, markdown}) => {
+  const videos = (await getAllVideos()).filter(
+    (video) => video.tags?.includes("travel") && !video.region
+  )
+
   return (
-    <LayoutPage title={title} body={children}>
+    <LayoutPage title={metadata.name} body={<Mdx source={markdown} />}>
       <Masonry>
-        {videos.nodes
-          .filter((node) => !node.region)
-          .map((node) => (
-            <PaperVideo key={node.id} {...node} />
-          ))}
+        {videos.map((video) => (
+          <PaperVideo key={video.id} {...video} />
+        ))}
       </Masonry>
     </LayoutPage>
   )
 }
-
-export default TravelVideos
-
-export {MdxHead as Head} from "../components/seo"
-
-export const pageQuery = graphql`
-  query TravelVideos($slug: String!) {
-    mdx(frontmatter: {slug: {eq: $slug}}) {
-      excerpt
-      frontmatter {
-        name
-      }
-    }
-    videos: allYoutubeVideo(
-      filter: {tags: {in: "travel"}}
-      sort: {statistics: {viewCount: DESC}}
-    ) {
-      nodes {
-        id
-        ...PaperVideoFragment
-      }
-    }
-  }
-`

@@ -1,22 +1,5 @@
-import {animated} from "@react-spring/web"
-import {ThemeContext, createPrimitive, useGap} from "css-system"
-import {useContext} from "react"
+import {cn} from "../utils/cn"
 
-export const View = createPrimitive(animated.div, ({css, ...props}) => {
-  const theme = useContext(ThemeContext)
-  return {
-    css: useGap({
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "stretch",
-      justifyContent: "flex-start",
-      transitionDuration: theme.transition,
-      transitionProperty: "background",
-      minWidth: 0,
-      minHeight: 0,
-      flex: "none",
-      ...css,
-    }),
-    ...props,
-  }
-})
+export const View = ({as: Tag = "div", className, ...props}) => (
+  <Tag className={cn("view", className)} {...props} />
+)

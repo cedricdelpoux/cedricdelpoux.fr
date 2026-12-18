@@ -1,6 +1,4 @@
-import React from "react"
-
-import {View} from "../components/view"
+import {View} from "./view"
 
 const technologies = [
   {name: "Prettier", color: "56B3B4"},
@@ -18,34 +16,21 @@ const technologies = [
   {name: "Node.js", color: "43853d"},
 ]
 
-export const Technologies = () => {
-  return (
-    <View
-      css={{
-        flexDirection: "row",
-        justifyContent: "center",
-        alignSelf: "center",
-        flexWrap: "wrap",
-        maxWidth: 500,
-        ml: -1,
-        mb: -1,
-      }}
-    >
-      {technologies.map((technology) => (
-        <View
-          key={technology.name}
-          as="img"
-          alt={technology.name}
-          title={technology.name}
-          src={`https://img.shields.io/badge/-${technology.name.replace(
-            "-",
-            "_"
-          )}-${technology.color}?style=flat-square&logo=${
-            technology.name
-          }&logoColor=${technology.logoColor || "white"}`}
-          css={{display: "inline-flex", ml: 1, mb: 1}}
-        />
-      ))}
-    </View>
-  )
-}
+export const Technologies = () => (
+  <View className="-mb-1 -ml-1 max-w-[500px] flex-row flex-wrap justify-center self-center">
+    {technologies.map((technology) => (
+      <img
+        key={technology.name}
+        alt={technology.name}
+        title={technology.name}
+        src={`https://img.shields.io/badge/-${technology.name.replace(
+          "-",
+          "_"
+        )}-${technology.color}?style=flat-square&logo=${
+          technology.name
+        }&logoColor=${technology.logoColor || "white"}`}
+        className="mb-1 ml-1 inline-flex"
+      />
+    ))}
+  </View>
+)

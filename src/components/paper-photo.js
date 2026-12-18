@@ -1,38 +1,15 @@
-import {GatsbyImage, getImage} from "gatsby-plugin-image"
+import {CloudinaryImage} from "./cloudinary-image"
+import {cn} from "../utils/cn"
 import {Paper, PaperIcon} from "./paper"
 
-import React from "react"
-import {graphql} from "gatsby"
-
-export const PaperPhoto = ({photo, alt, css, icon, ...props}) => {
-  return (
-    <Paper
-      css={{
-        p: 0,
-        boxShadow: "none",
-        position: "relative",
-        ...css,
-      }}
-      {...props}
-    >
-      <GatsbyImage image={getImage(photo)} alt={alt} />
-      {icon && (
-        <PaperIcon
-          icon={icon}
-          css={{
-            position: "absolute",
-            top: 2,
-            right: 2,
-          }}
-        />
-      )}
-    </Paper>
-  )
-}
-
-export const query = graphql`
-  fragment PaperPhotoFragment on CloudinaryMedia {
-    id
-    gatsbyImageData(placeholder: BLURRED)
-  }
-`
+export const PaperPhoto = ({photo, alt, icon, className, ...props}) => (
+  <Paper className={cn("relative p-0 shadow-none", className)} {...props}>
+    <CloudinaryImage
+      photo={photo}
+      alt={alt}
+      sizes="(min-width: 1024px) 330px, (min-width: 512px) 50vw, 100vw"
+      className="h-auto w-full"
+    />
+    {icon && <PaperIcon icon={icon} className="absolute top-2 right-2" />}
+  </Paper>
+)

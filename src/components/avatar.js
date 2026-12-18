@@ -1,77 +1,19 @@
-import {ThemeContext} from "css-system"
-import {StaticImage} from "gatsby-plugin-image"
-import React, {useContext} from "react"
+import Image from "next/image"
 
+import portrait from "../assets/cedric-delpoux.png"
+import {cn} from "../utils/cn"
 import {View} from "./view"
 
-const CIRCLE_OFFSET = 34
-
-export const Avatar = ({css, ...props}) => {
-  const theme = useContext(ThemeContext)
-  return (
-    <View
-      css={{
-        width: 260,
-        position: "relative",
-        alignItems: "center",
-        ...css,
-      }}
-      {...props}
-    >
-      <View
-        css={{
-          position: "absolute",
-          background: theme.colors.gradient,
-          borderRadius: "50%",
-          width: "100%",
-          paddingBottom: "100%",
-          bottom: `-${CIRCLE_OFFSET}px`,
-          left: "50%",
-          transform: "translateX(-50%)",
-        }}
-      />
-      <View
-        css={{
-          position: "absolute",
-          backgroundColor: "backgroundLight",
-          borderRadius: "50%",
-          width: "calc(100% - 8px)",
-          paddingBottom: "calc(100% - 8px)",
-          bottom: "-30px",
-          left: "50%",
-          transform: "translateX(-50%)",
-          transitionDuration: theme.transition,
-          transitionProperty: "background",
-        }}
-      />
-      <StaticImage
-        src={"../assets/cedric-delpoux.png"}
-        alt="Cédric Delpoux"
-        placeholder="blurred"
-      />
-      <View
-        css={{
-          position: "absolute",
-          backgroundColor: "background",
-          transitionProperty: "background",
-          transitionDuration: theme.transition,
-          top: "100%",
-          height: `${CIRCLE_OFFSET}px`,
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "66.66%", // 100*2/3
-          "&::before": {
-            content: '""',
-            height: "4px",
-            width: "100%",
-            position: "absolute",
-            top: "-4px",
-            transform: "translateX(-50%)",
-            left: "50%",
-            background: theme.colors.gradient,
-          },
-        }}
-      />
-    </View>
-  )
-}
+export const Avatar = ({className, ...props}) => (
+  <View className={cn("relative w-[260px] items-center", className)} {...props}>
+    <View className="absolute bottom-[-34px] left-1/2 w-full -translate-x-1/2 rounded-full bg-[image:var(--gradient)] pb-[100%]" />
+    <View className="absolute bottom-[-30px] left-1/2 w-[calc(100%-8px)] -translate-x-1/2 rounded-full bg-background-light pb-[calc(100%-8px)]" />
+    <Image
+      src={portrait}
+      alt="Cédric Delpoux"
+      sizes="260px"
+      className="relative h-auto w-full"
+    />
+    <View className="absolute top-full left-1/2 h-[34px] w-2/3 -translate-x-1/2 bg-background before:absolute before:top-[-4px] before:left-1/2 before:h-[4px] before:w-full before:-translate-x-1/2 before:bg-[image:var(--gradient)] before:content-['']" />
+  </View>
+)

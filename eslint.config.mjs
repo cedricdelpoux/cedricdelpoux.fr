@@ -4,9 +4,19 @@ import react from "eslint-plugin-react"
 import globals from "globals"
 
 export default [
-  {ignores: [".cache/", "public/", ".yalc/", "content/", "node_modules/"]},
+  {
+    ignores: [
+      ".cache/",
+      "public/",
+      ".next/",
+      ".yalc/",
+      "content/",
+      "node_modules/",
+    ],
+  },
   js.configs.recommended,
   react.configs.flat.recommended,
+  react.configs.flat["jsx-runtime"],
   prettier,
   {
     languageOptions: {

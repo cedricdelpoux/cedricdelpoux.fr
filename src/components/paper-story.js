@@ -1,107 +1,87 @@
-import {Paper, PaperIcon, PaperMetadata} from "./paper"
 import {
   faCalendar,
   faHourglassStart,
   faRoute,
 } from "@fortawesome/pro-light-svg-icons"
+import {getDocument} from "next-google-docs/documents"
+import readingTime from "reading-time"
 
+import {getCountryMap} from "../sources/mymaps"
+import {getRelativeDate} from "../utils/relative-date"
 import {Flag} from "./flag"
-import React from "react"
+import {Paper, PaperIcon, PaperMetadata} from "./paper"
 import {Text} from "./text"
+import {ThemedMap} from "./themed-map"
 import {Title} from "./title"
 import {View} from "./view"
-import {graphql} from "gatsby"
-import {useMapbox} from "../hooks/use-mapbox"
 
-export const PaperStory = ({
-  flag,
-  timeToRead,
-  frontmatter: {country, name, relativeDate, slug},
-  fields: {polyline},
-  ...props
-}) => {
-  const mapUrl = useMapbox({polyline, width: 320, height: 320})
+const getStory = async ({slug, date, country, locale = "fr"}) => {
+  const [{markdown}, map] = await Promise.all([
+    getDocument(slug),
+    getCountryMap(country),
+  ])
+
+  return {
+    polyline: map?.polyline,
+    items: [
+      {icon: faCalendar, label: getRelativeDate(date, locale)},
+      {
+        icon: faHourglassStart,
+        label: `${Math.ceil(readingTime(markdown).minutes)} min`,
+      },
+    ],
+  }
+}
+
+export const PaperStory = async ({metadata, flag}) => {
+  const {country, name, slug} = metadata
+  const {polyline, items} = await getStory(metadata)
+
   return (
-    <Paper to={slug} css={{px: 0, pb: 0, gap: 3}} {...props}>
-      <Title as="h2" css={{mx: 3}}>
+    <Paper to={slug} className="gap-3 px-0 pb-0">
+      <Title as="h2" className="mx-3">
         {name}
       </Title>
-      {flag && <Flag country={country} css={{alignSelf: "center"}} />}
-      <PaperMetadata
-        items={[
-          {
-            icon: faCalendar,
-            label: relativeDate,
-          },
-          {
-            icon: faHourglassStart,
-            label: timeToRead + " min",
-          },
-        ]}
-      />
-      <View css={{position: "relative"}}>
-        <PaperIcon
-          icon={faRoute}
-          css={{
-            position: "absolute",
-            top: 2,
-            right: 2,
-          }}
-        />
-        <View as="img" src={mapUrl} alt={`${country} map`} />
-      </View>
+      {flag && <Flag country={country} className="self-center" />}
+      <PaperMetadata items={items} />
+      {polyline && (
+        <View className="relative">
+          <PaperIcon icon={faRoute} className="absolute top-2 right-2" />
+          <ThemedMap
+            polyline={polyline}
+            width={320}
+            height={320}
+            alt={`${country} map`}
+            className="h-auto w-full"
+          />
+        </View>
+      )}
     </Paper>
   )
 }
 
-export const PaperStoryCompact = ({
-  timeToRead,
-  frontmatter: {country, name, relativeDate, slug},
-  fields: {polyline},
-  ...props
-}) => {
-  const mapUrl = useMapbox({polyline, width: 130, height: 75})
+export const PaperStoryCompact = async ({metadata}) => {
+  const {country, name, slug} = metadata
+  const {polyline, items} = await getStory(metadata)
+
   return (
-    <Paper to={slug} css={{flexDirection: "row", p: 0}} {...props}>
-      <View
-        as="img"
-        src={mapUrl}
-        css={{objectFit: "cover", width: "130px", height: "75px"}}
-      />
-      <View css={{flex: 1, py: 1, px: 2}}>
-        <View css={{flexDirection: "row", gap: 1}}>
-          <Flag country={country} css={{width: "25px"}} />
+    <Paper to={slug} className="flex-row p-0">
+      {polyline && (
+        <ThemedMap
+          polyline={polyline}
+          width={130}
+          height={75}
+          alt={`${country} map`}
+          className="h-[75px] w-[130px] object-cover"
+        />
+      )}
+      <View className="flex-1 px-2 py-1">
+        <View className="flex-row gap-1">
+          <Flag country={country} className="w-[25px]" />
           <Text ellipsis>{name}</Text>
         </View>
-        <PaperMetadata
-          items={[
-            {
-              icon: faCalendar,
-              label: relativeDate,
-            },
-            {
-              icon: faHourglassStart,
-              label: timeToRead + " min",
-            },
-          ]}
-          css={{p: 0, justifyContent: "start"}}
-        />
+        <PaperMetadata items={items} className="justify-start p-0" />
       </View>
     </Paper>
   )
 }
-
-export const query = graphql`
-  fragment PaperStoryFragment on Mdx {
-    timeToRead
-    fields {
-      polyline
-    }
-    frontmatter {
-      slug
-      country
-      name
-      relativeDate: date(fromNow: true, locale: $locale)
-    }
-  }
-`

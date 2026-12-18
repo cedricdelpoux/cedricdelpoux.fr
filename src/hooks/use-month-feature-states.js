@@ -1,16 +1,21 @@
-import {useContext, useEffect, useRef} from "react"
-import {MapContext} from "@urbica/react-map-gl"
+import {useEffect, useRef} from "react"
+import {useMap} from "react-map-gl/mapbox"
 
 // A feature state is only a paint change, the map worker doesn't rebuild its
 // tiles. Only the months between the previous one and the new one change.
 export const useMonthFeatureStates = (source, idsByMonth, month, getState) => {
-  const map = useContext(MapContext)
+  const map = useMap().current?.getMap()
   const applied = useRef(null)
 
   useEffect(() => {
-    if (!map || !idsByMonth || !map.getSource(source)) return
+    const mapSource = map?.getSource(source)
 
-    const isUpdate = applied.current?.idsByMonth === idsByMonth
+    if (!idsByMonth || !mapSource) return
+
+    // A source created again (Strict Mode) has lost the states
+    const isUpdate =
+      applied.current?.idsByMonth === idsByMonth &&
+      applied.current.mapSource === mapSource
     const from = isUpdate ? Math.min(applied.current.month, month) : 0
     const to = isUpdate
       ? Math.max(applied.current.month, month)
@@ -22,6 +27,6 @@ export const useMonthFeatureStates = (source, idsByMonth, month, getState) => {
       )
     }
 
-    applied.current = {idsByMonth, month}
+    applied.current = {idsByMonth, month, mapSource}
   }, [map, source, idsByMonth, month, getState])
 }

@@ -1,88 +1,64 @@
+"use client"
+
+import {useEffect, useMemo, useState} from "react"
 import {Range} from "react-range"
-import {ThemeContext} from "css-system"
-import React, {useCallback, useContext, useEffect, useState} from "react"
 
 import {View} from "./view"
 
-export default ({minValue, maxValue, onChange, unit, ...props}) => {
-  const theme = useContext(ThemeContext)
-  const [value, setValue] = useState({
-    min: minValue,
-    max: maxValue,
-  })
+const SECONDARY = "var(--color-secondary)"
+const PRIMARY = "var(--color-primary)"
+const LIGHT = "var(--background-light)"
+
+export default ({minValue, maxValue, onChange, unit}) => {
+  const [value, setValue] = useState({min: minValue, max: maxValue})
 
   useEffect(() => {
-    setValue({
-      min: minValue,
-      max: maxValue,
-    })
+    setValue({min: minValue, max: maxValue})
   }, [minValue, maxValue])
 
-  const getTrackBackground = useCallback(() => {
+  const trackBackground = useMemo(() => {
     const progressMin = ((value.min - minValue) / (maxValue - minValue)) * 100
     const progressMax = ((value.max - minValue) / (maxValue - minValue)) * 100
+
     return `linear-gradient(to right,
-      ${theme.colors.backgroundLight} 0%,
-      ${theme.colors.backgroundLight} ${progressMin}%,
-      ${theme.colors.secondary} ${progressMin}%,
-      ${theme.colors.primary} ${progressMax}%,
-      ${theme.colors.backgroundLight} ${progressMax}%,
-      ${theme.colors.backgroundLight} 100%)`
-  }, [value, minValue, maxValue, theme])
+      ${LIGHT} 0%,
+      ${LIGHT} ${progressMin}%,
+      ${SECONDARY} ${progressMin}%,
+      ${PRIMARY} ${progressMax}%,
+      ${LIGHT} ${progressMax}%,
+      ${LIGHT} 100%)`
+  }, [value, minValue, maxValue])
 
   return (
-    <View css={{py: 2, px: 3, flex: 1, alignSelf: "stretch"}} {...props}>
+    <View className="flex-1 self-stretch px-3 py-2">
       <Range
         values={[value.min, value.max]}
         step={1}
         min={minValue}
         max={maxValue}
         allowOverlap={true}
-        onChange={([min, max]) => {
-          setValue({min, max})
-        }}
-        onFinalChange={([min, max]) => {
-          onChange({min, max})
-        }}
+        onChange={([min, max]) => setValue({min, max})}
+        onFinalChange={([min, max]) => onChange({min, max})}
         renderTrack={({props, children}) => (
           <View
             ref={props.ref}
             onMouseDown={props.onMouseDown}
             onTouchStart={props.onTouchStart}
-            style={{
-              ...props.style,
-              background: getTrackBackground(),
-            }}
-            css={{
-              height: theme.space[1],
-              borderRadius: 2,
-              boxShadow: theme.boxShadow,
-              transitionDuration: theme.transition,
-              transitionProperty: "background",
-            }}
+            style={{...props.style, background: trackBackground}}
+            className="h-1 rounded-2 shadow-box transition-[background] duration-500"
           >
             {children}
           </View>
         )}
-        renderThumb={({props}) => (
+        renderThumb={({props: {key, ...props}, index}) => (
           <View
+            key={key}
             {...props}
-            css={{
-              borderRadius: 2,
-              boxShadow: theme.boxShadow,
-              px: 1,
-              height: theme.space[1] + theme.space[3],
-              color: "#fff",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor:
-                props.key === 0 ? theme.colors.secondary : theme.colors.primary,
-              "&:focus": {
-                outline: "none",
-              },
-              whiteSpace: "nowrap",
+            className="h-[40px] items-center justify-center rounded-2 px-1 whitespace-nowrap text-white shadow-box outline-none"
+            style={{
+              ...props.style,
+              backgroundColor: index === 0 ? SECONDARY : PRIMARY,
             }}
-            style={props.style}
           >
             {`${props["aria-valuenow"]} ${unit}`}
           </View>

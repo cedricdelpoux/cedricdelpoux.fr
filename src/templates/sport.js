@@ -1,73 +1,36 @@
-import {graphql} from "gatsby"
-import React, {useMemo, useState} from "react"
-import {FormattedMessage} from "react-intl"
-
 import {Button} from "../components/button"
-import {Grid} from "../components/grid"
+import {FormattedMessage} from "../components/formatted-message"
 import {Link} from "../components/link"
-import {PaperActivity} from "../components/paper-activity"
-import {SwitcherSport} from "../components/switcher-sport"
-import {Title} from "../components/title"
+import {Mdx} from "../components/mdx"
+import {SportHighlights} from "../components/sport-highlights"
 import {View} from "../components/view"
-import {useMenu} from "../hooks/use-menu"
 import {LayoutPage} from "../layouts/page"
+import {getPublicActivities, toActivityCard} from "../sources/strava"
+import {getMenu} from "../utils/menu"
 
-const Sport = ({
-  data: {
-    mdx: {
-      frontmatter: {name: title},
-    },
-    fastestRuns,
-    fastestRides,
-    longestRuns,
-    longestRides,
-    latestRuns,
-    latestRides,
-  },
-  pageContext: {locale},
-  children,
-}) => {
-  const menu = useMenu(locale)
-  const [sport, setSport] = useState("Run")
-  const fastestActivity = useMemo(
-    () => (sport === "Run" ? fastestRuns.nodes[0] : fastestRides.nodes[0]),
-    [sport]
-  )
-  const longestActivity = useMemo(
-    () => (sport === "Run" ? longestRuns.nodes[0] : longestRides.nodes[0]),
-    [sport]
-  )
-  const latestActivity = useMemo(
-    () => (sport === "Run" ? latestRuns.nodes[0] : latestRides.nodes[0]),
-    [sport]
-  )
+const byDesc = (key) => (a, b) => b[key] - a[key]
+
+const getHighlights = (activities) => ({
+  latest: toActivityCard(activities[0]),
+  fastest: toActivityCard([...activities].sort(byDesc("average_speed"))[0]),
+  longest: toActivityCard([...activities].sort(byDesc("distance"))[0]),
+})
+
+export const Sport = async ({metadata, markdown}) => {
+  const locale = metadata.locale || "fr"
+  const [menu, activities] = await Promise.all([
+    getMenu(locale),
+    getPublicActivities(),
+  ])
+  const highlights = {
+    Run: getHighlights(activities.filter(({type}) => type === "Run")),
+    Ride: getHighlights(activities.filter(({type}) => type === "Ride")),
+  }
+
   return (
-    <LayoutPage title={title} body={children}>
-      <SwitcherSport onChange={setSport} css={{alignSelf: "center"}} />
-      <Title as="h2">
-        <FormattedMessage id={`sport.types.${sport.toLowerCase()}`} />
-      </Title>
-      <Grid>
-        <View css={{gap: 2}}>
-          <Title as="h3">
-            <FormattedMessage id="sport.index.latest-activity" />
-          </Title>
-          <PaperActivity {...latestActivity} />
-        </View>
-        <View css={{gap: 2}}>
-          <Title as="h3">
-            <FormattedMessage id="sport.index.fastest-activity" />
-          </Title>
-          <PaperActivity {...fastestActivity} />
-        </View>
-        <View css={{gap: 2}}>
-          <Title as="h3">
-            <FormattedMessage id="sport.index.longest-activity" />
-          </Title>
-          <PaperActivity {...longestActivity} />
-        </View>
-      </Grid>
-      <View css={{alignSelf: "center"}}>
+    <LayoutPage title={metadata.name} body={<Mdx source={markdown} />}>
+      <SportHighlights highlights={highlights} />
+      <View className="self-center">
         <Button
           as={Link}
           to={menu.categories.sport.items[1].path}
@@ -77,96 +40,3 @@ const Sport = ({
     </LayoutPage>
   )
 }
-
-export default Sport
-
-export {MdxHead as Head} from "../components/seo"
-
-export const pageQuery = graphql`
-  query Sport($slug: String!) {
-    mdx(frontmatter: {slug: {eq: $slug}}) {
-      excerpt
-      frontmatter {
-        name
-      }
-    }
-    latestRuns: allStravaActivity(
-      filter: {
-        type: {eq: "Run"}
-        map: {summary_polyline: {ne: null}}
-        visibility: {eq: "everyone"}
-      }
-      sort: {start_date: DESC}
-      limit: 1
-    ) {
-      nodes {
-        ...PaperActivityFragment
-      }
-    }
-    latestRides: allStravaActivity(
-      filter: {
-        type: {eq: "Ride"}
-        map: {summary_polyline: {ne: null}}
-        visibility: {eq: "everyone"}
-      }
-      sort: {start_date: DESC}
-      limit: 1
-    ) {
-      nodes {
-        ...PaperActivityFragment
-      }
-    }
-    fastestRuns: allStravaActivity(
-      filter: {
-        type: {eq: "Run"}
-        map: {summary_polyline: {ne: null}}
-        visibility: {eq: "everyone"}
-      }
-      sort: {average_speed: DESC}
-      limit: 1
-    ) {
-      nodes {
-        ...PaperActivityFragment
-      }
-    }
-    fastestRides: allStravaActivity(
-      filter: {
-        type: {eq: "Ride"}
-        map: {summary_polyline: {ne: null}}
-        visibility: {eq: "everyone"}
-      }
-      sort: {average_speed: DESC}
-      limit: 1
-    ) {
-      nodes {
-        ...PaperActivityFragment
-      }
-    }
-    longestRuns: allStravaActivity(
-      filter: {
-        type: {eq: "Run"}
-        map: {summary_polyline: {ne: null}}
-        visibility: {eq: "everyone"}
-      }
-      sort: {distance: DESC}
-      limit: 1
-    ) {
-      nodes {
-        ...PaperActivityFragment
-      }
-    }
-    longestRides: allStravaActivity(
-      filter: {
-        type: {eq: "Ride"}
-        map: {summary_polyline: {ne: null}}
-        visibility: {eq: "everyone"}
-      }
-      sort: {distance: DESC}
-      limit: 1
-    ) {
-      nodes {
-        ...PaperActivityFragment
-      }
-    }
-  }
-`

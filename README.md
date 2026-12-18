@@ -28,5 +28,5 @@ npm run dev
 1. Preview the site
 
    ```sh
-   npm run serve
+   npm run start
    ```

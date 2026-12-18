@@ -38,5 +38,11 @@
   "sport.map.tile.hide-all": "Hide all",
   "sport.map.tile.loading": "Loading…",
   "sport.map.play": "Play",
+  "sport.year.zone.activities": "{count, plural, one {# other activity} other {# other activities}}",
+  "sport.year.zone.tiles": "New tiles",
+  "sport.year.square.show": "Show the big square",
+  "sport.year.square.hide": "Back to the activities",
+  "sport.year.legend.tiles": "{count, plural, one {# new tile} other {# new tiles}}",
+  "sport.year.legend.square": "The big square grows from {from}×{from} to {to}×{to}",
   "sport.map.pause": "Pause"
 }

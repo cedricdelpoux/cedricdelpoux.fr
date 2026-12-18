@@ -1,53 +1,55 @@
-import {graphql} from "gatsby"
-import React from "react"
-import {FormattedMessage} from "react-intl"
+import {getDocuments} from "next-google-docs/documents"
 
 import {AnimationTravel} from "../components/animation-travel"
 import {Button} from "../components/button"
 import {Html} from "../components/html"
 import {Link} from "../components/link"
+import {Mdx} from "../components/mdx"
 import {View} from "../components/view"
-import {useMenu} from "../hooks/use-menu"
 import {LayoutPage} from "../layouts/page"
+import messagesEn from "../translations/en.json"
+import messagesFr from "../translations/fr.json"
+import {getMenu} from "../utils/menu"
 
-const Travel = ({
-  data: {
-    mdx: {
-      frontmatter: {name: title},
-    },
-  },
-  pageContext: {locale},
-  children,
-}) => {
-  const menu = useMenu(locale)
+const messages = {fr: messagesFr, en: messagesEn}
+
+const getMapCountries = async (locale) => {
+  const documents = (await getDocuments()).filter(
+    (document) =>
+      document.index &&
+      document.country &&
+      (document.locale || "fr") === locale &&
+      (!document.region || document.showOnMap)
+  )
+
+  return Object.fromEntries(
+    documents.map(({slug, name, country, region}) => [
+      region || country,
+      {slug, name, flag: country},
+    ])
+  )
+}
+
+export const Travel = async ({metadata, markdown}) => {
+  const {name, locale = "fr"} = metadata
+  const [menu, countries] = await Promise.all([
+    getMenu(locale),
+    getMapCountries(locale),
+  ])
+
   return (
-    <LayoutPage title={title}>
-      <View css={{width: 680, alignSelf: "center"}}>
-        <AnimationTravel />
+    <LayoutPage title={name}>
+      <View className="w-full max-w-[680px] self-center">
+        <AnimationTravel countries={countries} />
       </View>
-      <Html body={children} />
-      <View css={{alignSelf: "center"}}>
+      <Html body={<Mdx source={markdown} />} />
+      <View className="self-center">
         <Button
           as={Link}
           to={menu.categories.travel.items[0].path}
-          text={<FormattedMessage id="actions.see-more" />}
+          text={messages[locale]["actions.see-more"]}
         />
       </View>
     </LayoutPage>
   )
 }
-
-export default Travel
-
-export {MdxHead as Head} from "../components/seo"
-
-export const pageQuery = graphql`
-  query Travel($slug: String!) {
-    mdx(frontmatter: {slug: {eq: $slug}}) {
-      excerpt
-      frontmatter {
-        name
-      }
-    }
-  }
-`

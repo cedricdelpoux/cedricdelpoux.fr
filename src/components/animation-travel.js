@@ -1,96 +1,39 @@
-import {graphql, useStaticQuery} from "gatsby"
-import React, {useCallback, useEffect, useMemo, useState} from "react"
+"use client"
+
+import {useEffect, useMemo, useState} from "react"
 
 import {Button} from "./button"
 import {Link} from "./link"
 import {View} from "./view"
 import {WorldMap} from "./world-map"
 
-export const AnimationTravel = ({...props}) => {
-  const data = useStaticQuery(graphql`
-    query WorldAnimatedQueryQuery {
-      countries: allMdx(
-        filter: {
-          frontmatter: {
-            index: {eq: true}
-            country: {ne: null}
-            region: {eq: null}
-            locale: {eq: "fr"}
-          }
-        }
-      ) {
-        nodes {
-          frontmatter {
-            slug
-            name
-            country
-            flag: country
-          }
-        }
-      }
-      regions: allMdx(
-        filter: {
-          frontmatter: {
-            index: {eq: true}
-            region: {ne: null}
-            showOnMap: {eq: true}
-            locale: {eq: "fr"}
-          }
-        }
-      ) {
-        nodes {
-          frontmatter {
-            slug
-            name
-            country: region
-            flag: country
-          }
-        }
-      }
-    }
-  `)
+const pickRandom = (codes) => codes[Math.floor(Math.random() * codes.length)]
 
-  const countries = useMemo(
-    () =>
-      [...data.countries.nodes, ...data.regions.nodes]
-        .map((node) => node.frontmatter)
-        .reduce(
-          (acc, {slug, name, country, flag}) => ({
-            ...acc,
-            [country]: {slug, name, flag},
-          }),
-          {}
-        ),
-    [data]
-  )
+export const AnimationTravel = ({countries, className}) => {
+  const codes = useMemo(() => Object.keys(countries), [countries])
+  const [code, setCode] = useState(codes[0])
 
-  const countriesCodes = useMemo(() => Object.keys(countries), [countries])
-
-  const getRandomCountry = useCallback(
-    () => countriesCodes[Math.floor(Math.random() * countriesCodes.length)],
-    [countriesCodes]
-  )
-  const [countryCode, setCountryCode] = useState(getRandomCountry())
+  // Random picks run after hydration so the server markup stays stable
   useEffect(() => {
-    let id = setInterval(() => {
-      setCountryCode(getRandomCountry())
-    }, 2000)
+    setCode(pickRandom(codes))
+    const id = setInterval(() => setCode(pickRandom(codes)), 2000)
+
     return () => clearInterval(id)
-  }, [getRandomCountry])
+  }, [codes])
 
   return (
-    <View css={{flex: 1, position: "relative"}}>
+    <View className="relative flex-1">
       <WorldMap
         countries={countries}
-        selectedCountry={countryCode}
-        {...props}
+        selectedCountry={code}
+        className={className}
       />
       <Button
         as={Link}
-        to={countries[countryCode].slug}
-        css={{alignSelf: "center"}}
-        flag={countries[countryCode].flag}
-        text={countries[countryCode].name}
+        to={countries[code].slug}
+        className="self-center"
+        flag={countries[code].flag}
+        text={countries[code].name}
       />
     </View>
   )

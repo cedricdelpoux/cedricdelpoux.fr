@@ -1,6 +1,3 @@
-import {graphql, useStaticQuery} from "gatsby"
-import {useMemo} from "react"
-
 const groupBy = (items, getKey) =>
   items.reduce((groups, item) => {
     const key = getKey(item)
@@ -24,34 +21,3 @@ export const groupBySport = (activities) =>
       activities: sportActivities,
     })
   )
-
-// Grouped here rather than with nested `group` in the query, which are slow
-export const useSportStatsActivities = (filter) => {
-  const {
-    allStravaActivity: {nodes},
-  } = useStaticQuery(graphql`
-    query SportStatsQuery {
-      allStravaActivity(
-        filter: {type: {in: ["Run", "Ride", "VirtualRide"]}}
-        sort: {start_date: ASC}
-      ) {
-        nodes {
-          id
-          date
-          date_year
-          date_month
-          date_year_month
-          date_day
-          type
-          moving_time
-          elapsed_time
-          distance
-          total_elevation_gain
-          ...SportTableActivityFragment
-        }
-      }
-    }
-  `)
-
-  return useMemo(() => nodes.filter(filter), [nodes, filter])
-}

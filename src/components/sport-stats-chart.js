@@ -1,14 +1,14 @@
+"use client"
+
 import {faBiking, faRunning} from "@fortawesome/pro-light-svg-icons"
 import {
   faHourglassEnd,
   faMountains,
   faRoad,
 } from "@fortawesome/pro-light-svg-icons"
-import {ThemeContext} from "css-system"
 import {secondsToHours} from "date-fns"
-import {GoogleDocsContext} from "gatsby-source-google-docs"
-import _startCase from "lodash/startCase"
-import React, {useCallback, useContext, useMemo, useState} from "react"
+import {useCallback, useMemo, useState} from "react"
+import {useIntl} from "react-intl"
 import {
   Bar,
   BarChart,
@@ -28,12 +28,19 @@ import {SportTableActivities} from "./sport-table-activities"
 import {Text} from "./text"
 import {View} from "./view"
 
+const COLOR_RUN = "#5ddb95"
+const COLOR_RIDE = "#4794e6"
+
+const capitalize = (text) => text.replace(/(^|\s)\S/g, (c) => c.toUpperCase())
+
+const units = {distance: "km", time: "h", elevation: "d+"}
+
 export const SportStatsChart = ({data, xDateOptions, tooltipDateOptions}) => {
-  const theme = useContext(ThemeContext)
-  const {locale} = useContext(GoogleDocsContext)
+  const {locale} = useIntl()
   const [activities, setActivities] = useState([])
   const [stat, setStat] = useState("distance")
   const {isModalOpen, openModal, closeModal} = useModal()
+  const unit = units[stat]
 
   const getValue = useCallback(
     (data) => {
@@ -51,181 +58,136 @@ export const SportStatsChart = ({data, xDateOptions, tooltipDateOptions}) => {
     [stat]
   )
 
-  const unit = useMemo(() => {
-    switch (stat) {
-      case "distance":
-        return "km"
-      case "time":
-        return "h"
-      case "elevation":
-        return "d+"
-    }
-  }, [stat])
+  const chartData = useMemo(
+    () =>
+      data.map(({date, data}) => {
+        const rideData = data?.group.find((group) => group.sport === "Ride")
+        const runData = data?.group.find((group) => group.sport === "Run")
 
-  const chartData = useMemo(() => {
-    return data.map(({date, data}) => {
-      const rideData = data?.group.find((group) => group.sport === "Ride")
-      const runData = data?.group.find((group) => group.sport === "Run")
+        return {
+          date,
+          ride: getValue(rideData),
+          run: getValue(runData),
+          rideActivities: rideData?.activities || [],
+          runActivities: runData?.activities || [],
+        }
+      }),
+    [data, getValue]
+  )
 
-      return {
-        data,
-        date,
-        ride: getValue(rideData),
-        run: getValue(runData),
-        rideActivities: rideData?.activities || [],
-        runActivities: runData?.activities || [],
-      }
-    })
-  }, [data, getValue])
-
-  const handleClickOnBar = useCallback((activities) => {
-    setActivities(activities)
+  const openActivities = (nextActivities) => {
+    setActivities(nextActivities)
     openModal()
-  }, [])
-  const xAxisFormatter = useCallback(
-    (value) => {
-      const date = new Date(value)
+  }
 
-      const formattedDate = new Intl.DateTimeFormat(
-        locale,
-        xDateOptions
-      ).format(date)
-      return _startCase(formattedDate)
-    },
-    [locale, xDateOptions]
-  )
+  const xAxisFormatter = (value) =>
+    capitalize(
+      new Intl.DateTimeFormat(locale, xDateOptions).format(new Date(value))
+    )
 
-  const yAxisFormatter = useCallback(
-    (value) => {
-      const shortValue = new Intl.NumberFormat("en-US", {
-        maximumFractionDigits: 1,
-        notation: "compact",
-        compactDisplay: "short",
-      }).format(value)
-      return `${shortValue} ${unit}`
-    },
-    [unit]
-  )
+  const yAxisFormatter = (value) =>
+    `${new Intl.NumberFormat("en-US", {
+      maximumFractionDigits: 1,
+      notation: "compact",
+      compactDisplay: "short",
+    }).format(value)} ${unit}`
 
-  const tooltipRenderer = useCallback(
-    ({active, payload, label}) => {
-      if (active && payload && payload.length) {
-        const formattedDate = new Intl.DateTimeFormat(
-          locale,
-          tooltipDateOptions
-        ).format(label)
-        return (
-          <View
-            css={{
-              bg: "background",
-              padding: 2,
-              border: "1px solid",
-              borderColor: "backgroundLight",
-              gap: 1,
-            }}
-          >
-            <Text>{_startCase(formattedDate)}</Text>
-            <View>
-              {payload.map((sport) => (
-                <View key={sport.name} css={{color: sport.color}}>
-                  <Text>
-                    <Icon
-                      css={{width: "20px", textAlign: "center", mr: 1}}
-                      icon={sport.name === "ride" ? faBiking : faRunning}
-                    />
-                    {`${sport.value} ${unit}`}
-                  </Text>
-                </View>
-              ))}
+  const renderTooltip = ({active, payload, label}) => {
+    if (!active || !payload?.length) return null
+
+    return (
+      <View className="gap-1 border border-background-light bg-background p-1">
+        <Text>
+          {capitalize(
+            new Intl.DateTimeFormat(locale, tooltipDateOptions).format(
+              new Date(label)
+            )
+          )}
+        </Text>
+        <View>
+          {payload.map((sport) => (
+            <View key={sport.name} style={{color: sport.color}}>
+              <Text>
+                <Icon
+                  icon={sport.name === "ride" ? faBiking : faRunning}
+                  className="mr-1 w-[20px] text-center"
+                />
+                {`${sport.value} ${unit}`}
+              </Text>
             </View>
-          </View>
-        )
-      }
-
-      return null
-    },
-    [unit, tooltipDateOptions]
-  )
+          ))}
+        </View>
+      </View>
+    )
+  }
 
   return (
-    <View css={{position: "relative", fontSize: 3}}>
-      <Paper css={{height: "300px"}}>
+    <View className="relative text-3">
+      <Paper className="h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis
               dataKey="date"
               tickFormatter={xAxisFormatter}
-              tick={{fill: theme.colors.text}}
+              tick={{fill: "var(--text)"}}
               tickLine={{stroke: "#ccc"}}
               tickMargin={5}
             />
             <YAxis
               yAxisId="left"
               orientation="left"
-              stroke={theme.colors.secondary}
+              stroke={COLOR_RUN}
               tickFormatter={yAxisFormatter}
             />
             <YAxis
               yAxisId="right"
               orientation="right"
-              stroke={theme.colors.primary}
+              stroke={COLOR_RIDE}
               tickFormatter={yAxisFormatter}
             />
             <Tooltip
-              content={tooltipRenderer}
-              cursor={{fill: theme.colors.background}}
+              content={renderTooltip}
+              cursor={{fill: "var(--background)"}}
               wrapperStyle={{outline: "none"}}
             />
             <Bar
               yAxisId="left"
               dataKey="run"
-              fill={theme.colors.secondary}
+              fill={COLOR_RUN}
               minPointSize={2}
               cursor="pointer"
-              onClick={({runActivities}) => handleClickOnBar(runActivities)}
+              onClick={({payload}) => openActivities(payload.runActivities)}
             />
             <Bar
               yAxisId="right"
               dataKey="ride"
-              fill={theme.colors.primary}
+              fill={COLOR_RIDE}
               minPointSize={2}
               cursor="pointer"
-              onClick={({rideActivities}) => handleClickOnBar(rideActivities)}
+              onClick={({payload}) => openActivities(payload.rideActivities)}
             />
           </BarChart>
         </ResponsiveContainer>
       </Paper>
-      <View
-        css={{
-          position: "absolute",
-          top: 0,
-          left: "50%",
-          transform: `translateY(-50%) translateX(-50%)`,
-          flexDirection: "row",
-          gap: 2,
-        }}
-      >
-        <Stat
-          icon={faRoad}
-          selected={stat === "distance"}
-          onClick={() => setStat("distance")}
-        />
-        <Stat
-          icon={faHourglassEnd}
-          selected={stat === "time"}
-          onClick={() => setStat("time")}
-        />
-        <Stat
-          icon={faMountains}
-          selected={stat === "elevation"}
-          onClick={() => setStat("elevation")}
-        />
+      <View className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 flex-row gap-2">
+        {[
+          ["distance", faRoad],
+          ["time", faHourglassEnd],
+          ["elevation", faMountains],
+        ].map(([name, icon]) => (
+          <Stat
+            key={name}
+            icon={icon}
+            selected={stat === name}
+            onClick={() => setStat(name)}
+          />
+        ))}
       </View>
       <Modal
         isOpen={isModalOpen}
         onClose={closeModal}
-        css={{maxWidth: "300px", p: 0}}
+        className="max-w-[300px] p-0"
       >
         <SportTableActivities activities={activities} />
       </Modal>
@@ -235,24 +197,9 @@ export const SportStatsChart = ({data, xDateOptions, tooltipDateOptions}) => {
 
 const Stat = ({icon, selected, ...props}) => (
   <View
-    css={{
-      borderRadius: "50%",
-      width: 50,
-      height: 50,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: "backgroundLight",
-      cursor: "pointer",
-    }}
+    className="size-[50px] cursor-pointer items-center justify-center rounded-full bg-background-light"
     {...props}
   >
-    <Icon
-      icon={icon}
-      css={{
-        fontSize: 5,
-      }}
-      gradient={selected}
-      deps={[selected]}
-    />
+    <Icon icon={icon} className="text-5" gradient={selected} />
   </View>
 )

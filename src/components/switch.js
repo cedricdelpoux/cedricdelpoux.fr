@@ -1,51 +1,34 @@
-import {ThemeContext} from "css-system"
-import React, {useContext, useEffect, useState} from "react"
+"use client"
 
+import {useState} from "react"
+
+import {cn} from "../utils/cn"
 import {Text} from "./text"
 
 export const Switch = ({onChange}) => {
-  const theme = useContext(ThemeContext)
   const [checked, setChecked] = useState(false)
 
-  useEffect(() => {
-    onChange(checked)
-  }, [checked])
+  const toggle = () => {
+    onChange?.(!checked)
+    setChecked(!checked)
+  }
 
   return (
     <Text
       as="label"
-      css={{
-        cursor: "pointer",
-        height: 30,
-        width: 60,
-        bg: "backgroundLight",
-        borderRadius: 100,
-        position: "relative",
-        "&:after": {
-          content: "''",
-          position: "absolute",
-          top: 0,
-          width: 30,
-          height: 30,
-          background: `linear-gradient(to right, ${theme.colors.secondary} 0%, ${theme.colors.primary} 100%)`,
-          borderRadius: 90,
-          transitionDuration: theme.transition,
-          left: checked ? "100%" : "0%",
-          transform: checked ? "translateX(-100%)" : "translateX(0)",
-        },
-      }}
-      deps={[checked]}
+      className={cn(
+        "relative block h-[30px] w-[60px] cursor-pointer rounded-full bg-background-light",
+        "after:absolute after:top-0 after:size-[30px] after:rounded-full after:bg-[image:var(--gradient)] after:transition-[left,transform] after:duration-500 after:content-['']",
+        checked
+          ? "after:left-full after:-translate-x-full"
+          : "after:left-0 after:translate-x-0"
+      )}
     >
-      <Text
-        as="input"
+      <input
         type="checkbox"
-        css={{
-          height: 0,
-          width: 0,
-          visibility: "hidden",
-        }}
+        className="invisible size-0"
         checked={checked}
-        onChange={() => setChecked(!checked)}
+        onChange={toggle}
       />
     </Text>
   )

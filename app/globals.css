@@ -1,0 +1,367 @@
+@import "tailwindcss";
+
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+@theme {
+  --breakpoint-s: 512px;
+  --breakpoint-m: 1024px;
+
+  --spacing-0: 0;
+  --spacing-1: 8px;
+  --spacing-2: 16px;
+  --spacing-3: 32px;
+  --spacing-4: 64px;
+
+  --text-0: 10px;
+  --text-1: 12px;
+  --text-2: 14px;
+  --text-3: 16px;
+  --text-4: 20px;
+  --text-5: 24px;
+  --text-6: 32px;
+  --text-7: 48px;
+
+  --radius-0: 0;
+  --radius-1: 5px;
+  --radius-2: 10px;
+  --radius-3: 20px;
+
+  --color-primary: #4794e6;
+  --color-secondary: #5ddb95;
+
+  --animate-typing-1: typing-1 10s infinite;
+  @keyframes typing-1 {
+    0% {
+      width: 0%;
+      border-color: var(--color-secondary);
+    }
+    20% {
+      width: 100%;
+      border-color: var(--color-secondary);
+    }
+    21% {
+      border-color: transparent;
+    }
+    100% {
+      width: 100%;
+      border-color: transparent;
+    }
+  }
+  --animate-typing-2: typing-2 10s infinite;
+  @keyframes typing-2 {
+    0% {
+      width: 0%;
+      border-color: transparent;
+    }
+    20% {
+      border-color: transparent;
+    }
+    21% {
+      width: 0%;
+      border-color: var(--color-secondary);
+    }
+    42% {
+      width: 100%;
+      border-color: var(--color-secondary);
+    }
+    43% {
+      border-color: transparent;
+    }
+    100% {
+      width: 100%;
+      border-color: transparent;
+    }
+  }
+  --animate-typing-3: typing-3 10s infinite;
+  @keyframes typing-3 {
+    0% {
+      width: 0%;
+      border-color: transparent;
+    }
+    42% {
+      border-color: transparent;
+    }
+    43% {
+      width: 0%;
+      border-color: var(--color-secondary);
+    }
+    63% {
+      width: 100%;
+      border-color: var(--color-secondary);
+    }
+    64% {
+      border-color: transparent;
+    }
+    100% {
+      width: 100%;
+      border-color: transparent;
+    }
+  }
+  --animate-typing-4: typing-4 10s infinite;
+  @keyframes typing-4 {
+    0% {
+      width: 0%;
+      border-color: transparent;
+    }
+    63% {
+      border-color: transparent;
+    }
+    64% {
+      width: 0%;
+      border-color: var(--color-secondary);
+    }
+    85% {
+      width: 100%;
+      border-color: var(--color-secondary);
+    }
+    86% {
+      border-color: transparent;
+    }
+    100% {
+      width: 100%;
+      border-color: transparent;
+    }
+  }
+  --animate-typing-5: typing-5 10s infinite;
+  @keyframes typing-5 {
+    0% {
+      width: 0%;
+      border-color: transparent;
+    }
+    85% {
+      border-color: transparent;
+    }
+    86% {
+      width: 0%;
+      border-color: var(--color-secondary);
+    }
+    92% {
+      width: 100%;
+      border-color: var(--color-secondary);
+    }
+    93% {
+      border-color: transparent;
+    }
+    100% {
+      width: 100%;
+      border-color: transparent;
+    }
+  }
+  --animate-typing-6: typing-6 10s infinite;
+  @keyframes typing-6 {
+    0% {
+      width: 0%;
+      border-color: transparent;
+    }
+    92% {
+      border-color: transparent;
+    }
+    93% {
+      width: 0%;
+      border-color: var(--color-secondary);
+    }
+    100% {
+      width: 100%;
+      border-color: var(--color-secondary);
+    }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-light: var(--background-light);
+  --color-text: var(--text);
+  --shadow-box: var(--box-shadow);
+  --font-sans: var(--font-quicksand), sans-serif;
+}
+
+:root {
+  --gradient: linear-gradient(to right, #5ddb95 0%, #4794e6 100%);
+  --background: #1e2334;
+  --background-light: #2c3049;
+  --text: #ededed;
+  --box-shadow: 4px 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+:root[data-theme="light"] {
+  --background: #f5f5f5;
+  --background-light: #fff;
+  --text: #4a4a4a;
+  --box-shadow: 4px 4px 20px rgba(50, 50, 50, 0.1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background: var(--gradient);
+  }
+
+  body {
+    @apply m-0 p-[4px] s:p-1 m:p-2 font-sans font-normal leading-[1.8em];
+  }
+
+  a {
+    @apply text-secondary;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    @apply bg-secondary text-white;
+  }
+}
+
+/* Defaults a className can override, utilities sit in a higher layer */
+@layer components {
+  .view {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-width: 0;
+    min-height: 0;
+    transition-property: background;
+    transition-duration: 500ms;
+  }
+
+  .text {
+    flex: none;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .paper {
+    padding: var(--spacing-3);
+  }
+}
+
+/* The Mapbox popup (prefixed to win over mapbox-gl.css, loaded after this
+   file) and the timeline of the sport map */
+.mapboxgl-popup {
+  max-width: unset !important;
+}
+
+.mapboxgl-popup .mapboxgl-popup-content {
+  background-color: var(--background);
+  border-radius: var(--radius-3);
+}
+
+.mapboxgl-popup .mapboxgl-popup-content > * {
+  color: var(--text);
+  font-size: inherit;
+}
+
+.mapboxgl-popup .mapboxgl-popup-close-button {
+  font-size: var(--text-4);
+  background-color: var(--background-light);
+  border-radius: 50%;
+  margin-top: -8px;
+  margin-right: -8px;
+}
+
+.mapboxgl-popup.mapboxgl-popup-anchor-top .mapboxgl-popup-tip,
+.mapboxgl-popup.mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip,
+.mapboxgl-popup.mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip {
+  border-bottom-color: var(--background);
+}
+
+.mapboxgl-popup.mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,
+.mapboxgl-popup.mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip,
+.mapboxgl-popup.mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip {
+  border-top-color: var(--background);
+}
+
+.mapboxgl-popup.mapboxgl-popup-anchor-right .mapboxgl-popup-tip {
+  border-left-color: var(--background);
+}
+
+.mapboxgl-popup.mapboxgl-popup-anchor-left .mapboxgl-popup-tip {
+  border-right-color: var(--background);
+}
+
+/* The vendor pseudo-elements of the thumb cannot share a rule */
+.map-timeline-range::-webkit-slider-runnable-track {
+  height: 18px;
+  background: transparent;
+}
+
+.map-timeline-range::-moz-range-track {
+  height: 18px;
+  background: transparent;
+}
+
+.map-timeline-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid var(--color-primary);
+  background: var(--background);
+  transition: transform 500ms;
+}
+
+.map-timeline-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid var(--color-primary);
+  background: var(--background);
+  transition: transform 500ms;
+}
+
+.map-timeline-range[data-interactive]:hover::-webkit-slider-thumb,
+.map-timeline-range[data-interactive]:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+.map-timeline-range[data-interactive]:hover::-moz-range-thumb,
+.map-timeline-range[data-interactive]:focus-visible::-moz-range-thumb {
+  transform: scale(1.2);
+}
+
+.map-timeline:fullscreen {
+  background: var(--background);
+}
+
+.map-timeline:fullscreen > div:first-of-type {
+  height: 100%;
+  border-radius: 0;
+}
+
+.map-timeline:fullscreen > div:first-of-type > div:first-child {
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  border-radius: 0;
+}
+
+.react-calendar-heatmap text {
+  font-size: 10px;
+  fill: var(--text);
+}
+
+.react-calendar-heatmap .color-empty {
+  fill: var(--background-light);
+}
+
+.react-calendar-heatmap rect {
+  cursor: pointer;
+}
+
+.react-calendar-heatmap rect:hover {
+  stroke: var(--text);
+  stroke-width: 1px;
+}
+
+/* The doubled attribute beats the white of the library stylesheet, loaded after this file */
+[data-rmiz-modal] [data-rmiz-modal-overlay="visible"] {
+  background-color: var(--background);
+}
+
+[data-rmiz-modal] [data-rmiz-modal-overlay="hidden"] {
+  background-color: transparent;
+}

@@ -1,52 +1,27 @@
-import {graphql} from "gatsby"
-import React from "react"
+import {getDocuments} from "next-google-docs/documents"
 
 import {Grid} from "../components/grid"
+import {Mdx} from "../components/mdx"
 import {PaperProject} from "../components/paper-project"
 import {LayoutPage} from "../layouts/page"
 
-const Code = ({
-  data: {
-    mdx: {
-      frontmatter: {name: title},
-    },
-    projects,
-  },
-  children,
-}) => {
+export const Code = async ({metadata, markdown}) => {
+  const locale = metadata.locale || "fr"
+  const projects = (await getDocuments())
+    .filter(
+      (item) => item.type === "project" && (item.locale || "fr") === locale
+    )
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+
   return (
-    <LayoutPage title={title} body={children}>
-      {projects?.nodes.length > 0 && (
+    <LayoutPage title={metadata.name} body={<Mdx source={markdown} />}>
+      {projects.length > 0 && (
         <Grid>
-          {projects.nodes.map((project) => (
-            <PaperProject key={project.id} project={project} />
+          {projects.map((project) => (
+            <PaperProject key={project.slug} project={project} />
           ))}
         </Grid>
       )}
     </LayoutPage>
   )
 }
-
-export default Code
-
-export {MdxHead as Head} from "../components/seo"
-
-export const pageQuery = graphql`
-  query Code($slug: String!, $locale: String!) {
-    mdx(frontmatter: {slug: {eq: $slug}}) {
-      excerpt
-      frontmatter {
-        name
-      }
-    }
-    projects: allMdx(
-      sort: {frontmatter: {date: DESC}}
-      filter: {frontmatter: {type: {eq: "project"}, locale: {eq: $locale}}}
-    ) {
-      nodes {
-        id
-        ...PaperProjectFragment
-      }
-    }
-  }
-`

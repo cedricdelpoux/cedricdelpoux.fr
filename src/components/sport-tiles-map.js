@@ -1,52 +1,56 @@
+"use client"
+
+import "mapbox-gl/dist/mapbox-gl.css"
+
+import polyline from "@mapbox/polyline"
+import chroma from "chroma-js"
+import {useCallback, useEffect, useMemo, useRef, useState} from "react"
+import {FormattedMessage, useIntl} from "react-intl"
 import MapGL, {
   FullscreenControl,
-  LanguageControl,
   NavigationControl,
   Popup,
   ScaleControl,
-} from "@urbica/react-map-gl"
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
-import {latToY, lngToX} from "gatsby-strava-tiles/utils/map"
-import polyline from "@mapbox/polyline"
+} from "react-map-gl/mapbox"
+import {latToY, lngToX} from "strava-tiles/map"
 
+import {mapColors} from "../config/map-colors"
+import {colors, defaultTheme, themes} from "../config/theme"
+import {useCssColor} from "../hooks/use-css-color"
+import {useJson} from "../hooks/use-json"
+import {useSsrLayoutEffect} from "../hooks/use-ssr-layout-effect"
+import {cn} from "../utils/cn"
 import {
+  getCenter,
+  getMonthZones,
+  getSquareBounds,
+  mergeBounds,
+} from "../utils/tiles-timeline"
+import {Button} from "./button"
+import {MapBoundsVisibility, MapFitBounds} from "./map-fit-bounds"
+import {MapLegend} from "./map-legend"
+import {MapSquareToggle} from "./map-square-toggle"
+import {MapZoneBubbles} from "./map-zone-bubbles"
+import Modal from "./modal"
+import {
+  getActivityMonths,
   SportActivitiesMapLayer,
+  SportMonthTracksMapLayer,
   SportNewTracksMapLayer,
   SportTracksMapLayer,
-  getActivityMonths,
 } from "./sport-activities-map-layer"
+import {SportActivityPopup} from "./sport-activity-popup"
+import {SportTableActivities} from "./sport-table-activities"
 import {
+  SportCoverShadowMapLayer,
+  SportGainsMapLayer,
   SportTilesMapLayer,
   SportTimelineTilesMapLayer,
 } from "./sport-tiles-map-layer"
-import {SportTableActivities} from "./sport-table-activities"
-import {Button} from "./button"
 import {Text} from "./text"
 import {View} from "./view"
-import {useSsrLayoutEffect} from "../hooks/use-ssr-layout-effect"
-import {withPrefix} from "gatsby"
-import {ThemeContext, useCss} from "css-system"
-import {FormattedMessage, useIntl} from "react-intl"
 
 const EMPTY = []
-
-// Loaded once and shared by every map, each track decoded once
-let tracksFile = null
-const loadTracks = () =>
-  tracksFile ||
-  (tracksFile = fetch(withPrefix("/tracks.json"))
-    .then((response) => response.json())
-    .catch((error) => {
-      tracksFile = null
-      throw error
-    }))
 
 const decodedTracks = new Map()
 const decodeTrack = (encodedTracks, id) => {
@@ -65,26 +69,6 @@ const decodeTrack = (encodedTracks, id) => {
   return decodedTracks.get(id)
 }
 
-const useEncodedTracks = (enabled) => {
-  const [encodedTracks, setEncodedTracks] = useState(null)
-
-  useEffect(() => {
-    if (!enabled) return
-
-    let isCurrent = true
-
-    loadTracks()
-      .then((loaded) => isCurrent && setEncodedTracks(loaded))
-      .catch(() => {})
-
-    return () => {
-      isCurrent = false
-    }
-  }, [enabled])
-
-  return encodedTracks
-}
-
 const useTracks = (encodedTracks, ids) =>
   useMemo(
     () =>
@@ -94,8 +78,7 @@ const useTracks = (encodedTracks, ids) =>
     [encodedTracks, ids]
   )
 
-// The ids of the activities going through each tile, hidden ones included,
-// loaded on the first right click (see gatsby-node.js)
+// Hidden activities included, loaded on the first right click (see `tile-activities.json`)
 const useTileActivityIds = (tile) => {
   const index = useRef(null)
   const [ids, setIds] = useState(null)
@@ -112,7 +95,7 @@ const useTileActivityIds = (tile) => {
 
     let isCurrent = true
     setIds(null)
-    fetch(withPrefix("/tile-activities.json"))
+    fetch("/tile-activities.json")
       .then((response) => response.json())
       .then((loaded) => {
         index.current = loaded
@@ -128,8 +111,19 @@ const useTileActivityIds = (tile) => {
   return ids
 }
 
+const TILES_COLORS = {old: colors.secondary, new: colors.primary}
+const DEFAULT_COVERED_COLOR = themes[defaultTheme].colors.backgroundLight
+// Under the `s` breakpoint, the map is too small for the popup of an activity
+const NARROW_QUERY = "(max-width: 511px)"
+
+const getEdgeColor = (color) =>
+  chroma(color).luminance() < 0.4
+    ? chroma(color).brighten(0.8).hex()
+    : chroma(color).darken(0.6).hex()
+const INTERACTIVE_LAYER_IDS = ["activities_hit", "new-tracks_hit"]
+
 export const SportTilesMap = ({
-  css,
+  className,
   activities,
   tiles,
   useOutlines = false,
@@ -138,7 +132,12 @@ export const SportTilesMap = ({
   monthIndex,
   showActivities = false,
   showTiles = false,
+  showGains = false,
+  showMonthTracks = false,
+  fitMonth = false,
   withControls = false,
+  // Debug only, to remove
+  withNavigation = false,
   initialZoom = 7.3,
   // A narrower map zooms out to show the same area as at this width
   initialZoomWidth,
@@ -146,8 +145,10 @@ export const SportTilesMap = ({
   fullscreenContainer,
 }) => {
   const intl = useIntl()
-  const theme = useContext(ThemeContext)
-  const [mapLoaded, setMapLoaded] = useState(false)
+  const mapRef = useRef(null)
+  const [loadedMap, setLoadedMap] = useState(null)
+  // A map removed by a remount (Strict Mode) can still report its load
+  const mapLoaded = !!loadedMap?.style && loadedMap === mapRef.current?.getMap()
   // A left click on a track lists the activities under it, a right click
   // anywhere lists the ones going through that tile, hidden ones included.
   // Either way, the whole tracks of the listed activities are drawn.
@@ -155,6 +156,7 @@ export const SportTilesMap = ({
   const [selectedTile, setSelectedTile] = useState(null)
   const [tileSelectedIds, setTileSelectedIds] = useState(EMPTY)
   const [isShowingAll, setIsShowingAll] = useState(false)
+  const coveredColor = useCssColor("--background-light", DEFAULT_COVERED_COLOR)
 
   const yearMonth = monthly?.[monthIndex]?.yearMonth
   const yearMonths = useMemo(
@@ -162,29 +164,25 @@ export const SportTilesMap = ({
     [monthly]
   )
   const activityMonths = useMemo(
-    () => getActivityMonths(activities?.nodes || EMPTY, yearMonths),
+    () => getActivityMonths(activities || EMPTY, yearMonths),
     [activities, yearMonths]
   )
   // Without a timeline, every activity is an old one
   const activitiesMonthIndex = monthly ? monthIndex : 1
 
-  // The popup looks the clicked activities up from the ids of the features
   const activitiesById = useMemo(
     () =>
-      new Map(
-        (activities?.nodes || []).map((activity) => [activity.id, activity])
-      ),
+      new Map((activities || []).map((activity) => [activity.id, activity])),
     [activities]
   )
 
   const tileActivityIds = useTileActivityIds(selectedTile)
-  // In the order of `activities`, and only up to the month the map shows
   const tileActivities = useMemo(() => {
     if (!tileActivityIds) return null
 
     const ids = new Set(tileActivityIds)
 
-    return (activities?.nodes || []).filter(
+    return (activities || []).filter(
       (activity) =>
         ids.has(activity.id) &&
         (!yearMonth || activity.date_year_month <= yearMonth)
@@ -209,7 +207,7 @@ export const SportTilesMap = ({
 
     return results ? results.activities.map((activity) => activity.id) : EMPTY
   }, [selectedTile, isShowingAll, tileActivities, tileSelectedIds, results])
-  const encodedTracks = useEncodedTracks(showActivities)
+  const encodedTracks = useJson("/tracks.json", showActivities)
   const tracks = useTracks(encodedTracks, trackIds)
 
   // The declutter may have cut them down to nothing, and the month's new
@@ -217,10 +215,8 @@ export const SportTilesMap = ({
   const newIds = useMemo(
     () =>
       monthly
-        ? (activities?.nodes || [])
-            .filter(
-              (activity) => activity.declutter && activity.tiles?.length > 0
-            )
+        ? (activities || [])
+            .filter((activity) => activity.declutter && activity.hasTiles)
             .map((activity) => activity.id)
         : EMPTY,
     [activities, monthly]
@@ -232,12 +228,84 @@ export const SportTilesMap = ({
     [newTracks]
   )
 
+  const [openedTrack, setOpenedTrack] = useState(null)
+  const closeTrack = useCallback(() => setOpenedTrack(null), [])
+  const openTrack = useCallback(
+    (id, lngLat) => setOpenedTrack({id, lngLat}),
+    []
+  )
+  const openedActivity = openedTrack && activitiesById.get(openedTrack.id)
+  const [isNarrow, setIsNarrow] = useState(false)
+
+  useEffect(() => {
+    const query = window.matchMedia(NARROW_QUERY)
+    const update = () => setIsNarrow(query.matches)
+
+    update()
+    query.addEventListener("change", update)
+
+    return () => query.removeEventListener("change", update)
+  }, [])
+
+  useEffect(closeTrack, [yearMonth, closeTrack])
+  useEffect(() => {
+    const handleKeyDown = ({key}) => key === "Escape" && closeTrack()
+
+    window.addEventListener("keydown", handleKeyDown)
+
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [closeTrack])
+
+  const monthActivities = useMemo(
+    () =>
+      (activities || EMPTY).filter(
+        (activity) => activity.date_year_month === yearMonth
+      ),
+    [activities, yearMonth]
+  )
+  const zones = useMemo(
+    () =>
+      fitMonth && monthly?.[monthIndex]
+        ? getMonthZones(monthly[monthIndex], activities || EMPTY)
+        : EMPTY,
+    [fitMonth, monthly, monthIndex, activities]
+  )
+  const squareBounds = useMemo(
+    () =>
+      fitMonth && monthly?.[monthIndex]
+        ? getSquareBounds(monthly[monthIndex])
+        : null,
+    [fitMonth, monthly, monthIndex]
+  )
+  // A month change goes back to its main zone
+  const [selectedView, setSelectedView] = useState({
+    monthIndex,
+    zoneIndex: 0,
+    isSquareShown: false,
+  })
+  const isCurrentMonth = selectedView.monthIndex === monthIndex
+  const activeZoneIndex = isCurrentMonth ? selectedView.zoneIndex : 0
+  const isSquareShown =
+    zones.length === 0 || (isCurrentMonth && selectedView.isSquareShown)
+  const activeZoneBounds = zones[activeZoneIndex]?.bounds
+  const activeBounds = useMemo(() => {
+    if (!isSquareShown) return activeZoneBounds
+
+    return activeZoneBounds && squareBounds
+      ? mergeBounds(activeZoneBounds, squareBounds)
+      : squareBounds
+  }, [isSquareShown, activeZoneBounds, squareBounds])
+  const [isSquareInView, setIsSquareInView] = useState(true)
+
   // The click handler of a layer is the one it was added with
   const yearMonthRef = useRef(yearMonth)
   yearMonthRef.current = yearMonth
 
   const handleActivitiesClick = useCallback(
     (e) => {
+      // The map reports every click, not only the ones on a track
+      if (!e.features?.length) return
+
       setSelectedTile(null)
       setResults({
         coordinates: {
@@ -278,8 +346,17 @@ export const SportTilesMap = ({
     )
   }, [])
   const tilesColors = useMemo(
-    () => ({old: theme.colors.secondary, new: theme.colors.primary}),
-    [theme]
+    () =>
+      showGains
+        ? {
+            old: coveredColor,
+            oldEdge: getEdgeColor(coveredColor),
+            new: mapColors.yearAdded,
+            newEdge: getEdgeColor(mapColors.yearAdded),
+            square: mapColors.squareGain,
+          }
+        : TILES_COLORS,
+    [showGains, coveredColor]
   )
   const selectedTileTiles = useMemo(
     () => (selectedTile ? [selectedTile] : EMPTY),
@@ -306,41 +383,31 @@ export const SportTilesMap = ({
   return (
     <View
       ref={containerRef}
-      css={{
-        flew: 1,
-        borderRadius: 2,
-        overflow: "hidden",
-        width: "100%",
-        height: "100%",
-        "& .mapboxgl-ctrl-bottom-left": {
-          display: "none",
-        },
-        ...css,
-      }}
+      className={cn(
+        "relative h-full w-full overflow-hidden rounded-2 [&_.mapboxgl-ctrl-bottom-left]:hidden",
+        withNavigation &&
+          "[&_.mapboxgl-ctrl-group]:bg-background-light [&_.mapboxgl-ctrl-group_button]:hover:bg-primary [&_.mapboxgl-ctrl-group_button+button]:border-t [&_.mapboxgl-ctrl-group_button+button]:border-text [&_.mapboxgl-ctrl-icon]:invert light:[&_.mapboxgl-ctrl-icon]:invert-0",
+        className
+      )}
     >
       <MapGL
-        style={{
-          width: "100%",
-          height: "100%",
-        }}
+        ref={mapRef}
+        style={{width: "100%", height: "100%"}}
         mapStyle="mapbox://styles/xuopled/cmlopmwg2009x01skbjqg7urz"
-        accessToken={process.env.GATSBY_MAPBOX_TOKEN}
-        latitude={viewState.latitude}
-        longitude={viewState.longitude}
-        zoom={viewState.zoom}
-        onViewportChange={
-          withControls
-            ? (viewport) => {
-                setViewState(viewport)
-              }
-            : null
+        projection="mercator"
+        mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
+        language={intl.locale}
+        // The camera of the year story is driven by `fitBounds`
+        {...(fitMonth ? {initialViewState: viewState} : {viewState})}
+        onMove={
+          withControls ? (event) => setViewState(event.viewState) : undefined
         }
         attributionControl={false}
-        onLoad={() => setMapLoaded(true)}
-        onContextmenu={showActivities ? handleContextMenu : undefined}
+        onLoad={(event) => setLoadedMap(event.target)}
+        interactiveLayerIds={showActivities ? INTERACTIVE_LAYER_IDS : undefined}
+        onClick={showActivities ? handleActivitiesClick : undefined}
+        onContextMenu={showActivities ? handleContextMenu : undefined}
       >
-        <LanguageControl language={intl.locale} />
-
         {withControls && (
           <>
             <ScaleControl unit="metric" position="bottom-right" />
@@ -353,7 +420,17 @@ export const SportTilesMap = ({
             />
           </>
         )}
+        {withNavigation && (
+          <NavigationControl showCompass showZoom position="bottom-right" />
+        )}
         {mapLoaded && controls}
+        {mapLoaded && fitMonth && <MapFitBounds bounds={activeBounds} />}
+        {mapLoaded && fitMonth && (
+          <MapBoundsVisibility
+            bounds={squareBounds}
+            onChange={setIsSquareInView}
+          />
+        )}
 
         {showTiles && mapLoaded && monthly && (
           <SportTimelineTilesMapLayer
@@ -361,6 +438,7 @@ export const SportTilesMap = ({
             monthIndex={monthIndex}
             colors={tilesColors}
             withActivities={showActivities}
+            isSubtle={showGains}
           />
         )}
         {showTiles && mapLoaded && !monthly && (
@@ -388,27 +466,49 @@ export const SportTilesMap = ({
             )}
           </>
         )}
+        {showGains && mapLoaded && monthly && (
+          <SportCoverShadowMapLayer monthly={monthly} monthIndex={monthIndex} />
+        )}
+        {showGains && mapLoaded && monthly && (
+          <SportGainsMapLayer month={monthly[monthIndex]} />
+        )}
+        {showMonthTracks && mapLoaded && (
+          <SportMonthTracksMapLayer
+            id="month-tracks"
+            activities={monthActivities}
+            selectedId={openedTrack?.id}
+            onTrackClick={openTrack}
+            onBlankClick={closeTrack}
+          />
+        )}
+        {openedActivity && !isNarrow && (
+          <MapPopup
+            longitude={openedTrack.lngLat.lng}
+            latitude={openedTrack.lngLat.lat}
+            onClose={closeTrack}
+          >
+            <SportActivityPopup activity={openedActivity} />
+          </MapPopup>
+        )}
         {showActivities && mapLoaded && (
           <>
             <SportActivitiesMapLayer
               id="activities"
-              activities={activities.nodes}
+              activities={activities}
               activityMonths={activityMonths}
               monthIndex={activitiesMonthIndex}
               replacedIds={newTrackIds}
-              onClick={handleActivitiesClick}
             />
             <SportNewTracksMapLayer
               id="new-tracks"
               tracks={newTracks}
               activityMonths={activityMonths}
               monthIndex={activitiesMonthIndex}
-              onClick={handleActivitiesClick}
             />
             <SportTilesMapLayer
               id="selected-tile"
               tiles={selectedTileTiles}
-              color={theme.colors.primary}
+              color={colors.primary}
               fillOpacity={0.15}
               lineOpacity={1}
               lineWidth={2}
@@ -442,64 +542,59 @@ export const SportTilesMap = ({
           </>
         )}
       </MapGL>
+      {openedActivity && isNarrow && (
+        <Modal isOpen onClose={closeTrack}>
+          <SportActivityPopup activity={openedActivity} />
+        </Modal>
+      )}
+      {showGains && monthly?.[monthIndex] && (
+        <MapLegend
+          newCount={monthly[monthIndex].new.length}
+          squareSide={monthly[monthIndex].square?.size}
+          previousSquareSide={monthly[monthIndex - 1]?.square?.size}
+        />
+      )}
+      {zones.length > 1 && (
+        <MapZoneBubbles
+          zones={zones}
+          activeIndex={activeZoneIndex}
+          fromCenter={getCenter(activeBounds)}
+          onSelect={(zoneIndex) =>
+            setSelectedView({monthIndex, zoneIndex, isSquareShown: false})
+          }
+        />
+      )}
+      {squareBounds &&
+        zones.length > 0 &&
+        (isSquareShown || !isSquareInView) && (
+          <MapSquareToggle
+            isSquareShown={isSquareShown}
+            onClick={() =>
+              setSelectedView({
+                monthIndex,
+                zoneIndex: activeZoneIndex,
+                isSquareShown: !isSquareShown,
+              })
+            }
+          />
+        )}
     </View>
   )
 }
 
-const MapPopup = ({longitude, latitude, onClose, children}) => {
-  const className = useCss({
-    "&": {
-      maxWidth: "unset !important",
-      "& > .mapboxgl-popup-content": {
-        backgroundColor: "background",
-        borderRadius: 3,
-        "& > *": {
-          color: "text",
-          fontSize: "inherit",
-        },
-        "& > .mapboxgl-popup-close-button": {
-          fontSize: 4,
-          backgroundColor: "backgroundLight",
-          borderRadius: "50%",
-          marginTop: -1,
-          marginRight: -1,
-        },
-      },
-    },
-    [`&.mapboxgl-popup-anchor-top > .mapboxgl-popup-tip,
-      &.mapboxgl-popup-anchor-top-right > .mapboxgl-popup-tip,
-      &.mapboxgl-popup-anchor-top-left > .mapboxgl-popup-tip`]: {
-      borderBottomColor: "background",
-    },
-    [`&.mapboxgl-popup-anchor-bottom > .mapboxgl-popup-tip,
-      &.mapboxgl-popup-anchor-bottom-right > .mapboxgl-popup-tip,
-      &.mapboxgl-popup-anchor-bottom-left > .mapboxgl-popup-tip`]: {
-      borderTopColor: "background",
-    },
-    ["&.mapboxgl-popup-anchor-right > .mapboxgl-popup-tip"]: {
-      borderLeftColor: "background",
-    },
-    ["&.mapboxgl-popup-anchor-left > .mapboxgl-popup-tip"]: {
-      borderRightColor: "background",
-    },
-  })
+const MapPopup = ({longitude, latitude, onClose, children}) => (
+  <Popup
+    longitude={longitude}
+    latitude={latitude}
+    closeButton={true}
+    closeOnClick={false}
+    maxWidth="none"
+    onClose={onClose}
+  >
+    <View className="max-w-[calc(100vw-48px)]">{children}</View>
+  </Popup>
+)
 
-  return (
-    <Popup
-      className={className}
-      longitude={longitude}
-      latitude={latitude}
-      closeButton={true}
-      closeOnClick={false}
-      onClose={onClose}
-    >
-      <View>{children}</View>
-    </Popup>
-  )
-}
-
-// The activities going through a tile, hidden ones included, up to the month
-// the map shows. A click on one draws its whole track.
 const TileActivities = ({
   activities,
   hiddenIds,
@@ -519,17 +614,8 @@ const TileActivities = ({
   }
 
   return (
-    <View css={{gap: 1}}>
-      <View
-        css={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 2,
-          // Room for the close button of the popup
-          mr: 3,
-        }}
-      >
+    <View className="gap-1">
+      <View className="mr-3 flex-row items-center justify-between gap-2">
         <Text>
           <FormattedMessage
             id="sport.map.tile.count"
@@ -553,7 +639,7 @@ const TileActivities = ({
         )}
       </View>
       {activities.length > 0 && (
-        <View css={{maxHeight: 300, overflowY: "auto"}}>
+        <View className="max-h-[300px] overflow-y-auto">
           <SportTableActivities
             activities={activities}
             onActivityClick={onActivityClick}
