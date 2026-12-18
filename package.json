@@ -49,7 +49,7 @@
     "scrollama": "^3.2.0",
     "sharp": "^0.35.6",
     "strava-declutter": "^1.2.0",
-    "strava-tiles": "^1.2.0",
+    "strava-tiles": "^1.2.1",
     "swiper": "^14.5.0",
     "tailwind-merge": "^3.7.3",
     "wobblecode-flat-flags": "^1.0.1"
