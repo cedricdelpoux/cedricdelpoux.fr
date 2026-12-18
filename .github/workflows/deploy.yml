@@ -75,7 +75,7 @@ jobs:
           github.event.client_payload.aspect_type != 'create')
         run: |
           if [ "$ASPECT_TYPE" = "update" ]; then
-            npx strava-sync activity "$ACTIVITY_ID" --refresh
+            npx strava-sync activity "$ACTIVITY_ID" --refresh --photos=2048 --streams=latlng,distance
           else
             npx strava-sync activities --reconcile --write
           fi
