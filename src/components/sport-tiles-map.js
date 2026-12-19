@@ -469,7 +469,7 @@ export const SportTilesMap = ({
         {showGains && mapLoaded && monthly && (
           <SportCoverShadowMapLayer monthly={monthly} monthIndex={monthIndex} />
         )}
-        {showGains && mapLoaded && monthly && (
+        {showGains && mapLoaded && monthly?.[monthIndex] && (
           <SportGainsMapLayer month={monthly[monthIndex]} />
         )}
         {showMonthTracks && mapLoaded && (
