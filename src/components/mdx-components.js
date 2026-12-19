@@ -1,7 +1,7 @@
 import {Avatar} from "./avatar"
 import {Button} from "./button"
+import {Gallery} from "./gallery"
 import {Link} from "./link"
-import {Masonry} from "./masonry"
 import {MdxImage} from "./mdx-image"
 import {SportHeatmap} from "./sport-heatmap"
 import {SportStatsMonth} from "./sport-stats-month"
@@ -29,7 +29,8 @@ const heading = (as) => (props) => <Title as={as} {...props} />
 export const mdxComponents = {
   img: MdxImage,
   table: Table,
-  Grid: Masonry,
+  Grid: Gallery,
+  Gallery,
   View: MdxView,
   Avatar,
   Button,
