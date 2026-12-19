@@ -5,13 +5,13 @@ import {FormattedMessage} from "react-intl"
 import {Title} from "./title"
 import {View} from "./view"
 import {
-  EmailIcon,
+  EmailLegacyIcon,
   EmailShareButton,
-  FacebookIcon,
+  FacebookLegacyIcon,
   FacebookShareButton,
-  WhatsappIcon,
+  WhatsappLegacyIcon,
   WhatsappShareButton,
-  XIcon,
+  XLegacyIcon,
   XShareButton,
 } from "react-share"
 
@@ -27,16 +27,16 @@ export const PostShare = ({title}) => {
       </Title>
       <View className="flex-row justify-center gap-1 [&>*]:cursor-pointer">
         <EmailShareButton url={url}>
-          <EmailIcon size={48} round />
+          <EmailLegacyIcon size={48} round />
         </EmailShareButton>
         <WhatsappShareButton url={url}>
-          <WhatsappIcon size={48} round />
+          <WhatsappLegacyIcon size={48} round />
         </WhatsappShareButton>
         <FacebookShareButton url={url}>
-          <FacebookIcon size={48} round />
+          <FacebookLegacyIcon size={48} round />
         </FacebookShareButton>
         <XShareButton url={url} title={title}>
-          <XIcon size={48} round />
+          <XLegacyIcon size={48} round />
         </XShareButton>
       </View>
     </>
