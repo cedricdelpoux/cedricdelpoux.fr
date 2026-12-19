@@ -123,7 +123,23 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "chore: sync the Strava activities"
+          # One line per activity changed. A deleted one only has its name in
+          # the last commit.
+          changes=$(git diff --cached --name-status -- activities streams)
+          ids=$(echo "$changes" | grep -oE '[0-9]+\.json$' | sed 's/\.json$//' | sort -u)
+          {
+            echo "chore: sync the Strava activities of $(TZ=Europe/Paris date +%F)"
+            echo
+            for id in $ids; do
+              status=$(echo "$changes" | awk -v file="activities/$id.json" '$2 == file {print substr($1, 1, 1)}')
+              case "$status" in
+                A) echo "- Added: $(jq -r .name "activities/$id.json") ($id)" ;;
+                D) echo "- Deleted: $(git show "HEAD:activities/$id.json" | jq -r .name) ($id)" ;;
+                *) echo "- Updated: $(jq -r .name "activities/$id.json") ($id)" ;;
+              esac
+            done
+          } > "$RUNNER_TEMP/message"
+          git commit -F "$RUNNER_TEMP/message"
           git pull --rebase
           git push
 
