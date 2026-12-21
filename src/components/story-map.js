@@ -1,6 +1,6 @@
 "use client"
 
-import "mapbox-gl/dist/mapbox-gl.css"
+import "maplibre-gl/dist/maplibre-gl.css"
 
 import {useEffect, useMemo, useRef, useState} from "react"
 import Map, {
@@ -9,9 +9,10 @@ import Map, {
   NavigationControl,
   ScaleControl,
   Source,
-} from "react-map-gl/mapbox"
+} from "react-map-gl/maplibre"
 import scrollama from "scrollama"
 
+import {getBasemapStyle} from "../utils/basemap"
 import {getColorsScale} from "../utils/colors"
 
 const colorsScale = getColorsScale(["#5ddb95", "#4794e6"])
@@ -26,6 +27,7 @@ const gradientStops = [
 
 export const StoryMap = ({route, points}) => {
   const mapRef = useRef(null)
+  const mapStyle = useMemo(() => getBasemapStyle(), [])
   const [current, setCurrent] = useState(points[0])
   const [longitude, latitude] = route[current.routeIndex]
 
@@ -57,8 +59,7 @@ export const StoryMap = ({route, points}) => {
       ref={mapRef}
       initialViewState={{longitude, latitude, zoom: 7}}
       style={{height: "100%"}}
-      mapStyle="mapbox://styles/mapbox/satellite-v9"
-      mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
+      mapStyle={mapStyle}
       attributionControl={false}
     >
       <Source id="routeSource" type="geojson" data={line} lineMetrics>

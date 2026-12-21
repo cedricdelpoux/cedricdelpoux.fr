@@ -240,23 +240,23 @@
   }
 }
 
-/* The Mapbox popup (prefixed to win over mapbox-gl.css, loaded after this
+/* The MapLibre popup (prefixed to win over maplibre-gl.css, loaded after this
    file) and the timeline of the sport map */
-.mapboxgl-popup {
+.maplibregl-popup {
   max-width: unset !important;
 }
 
-.mapboxgl-popup .mapboxgl-popup-content {
+.maplibregl-popup .maplibregl-popup-content {
   background-color: var(--background);
   border-radius: var(--radius-3);
 }
 
-.mapboxgl-popup .mapboxgl-popup-content > * {
+.maplibregl-popup .maplibregl-popup-content > * {
   color: var(--text);
   font-size: inherit;
 }
 
-.mapboxgl-popup .mapboxgl-popup-close-button {
+.maplibregl-popup .maplibregl-popup-close-button {
   font-size: var(--text-4);
   background-color: var(--background-light);
   border-radius: 50%;
@@ -264,23 +264,23 @@
   margin-right: -8px;
 }
 
-.mapboxgl-popup.mapboxgl-popup-anchor-top .mapboxgl-popup-tip,
-.mapboxgl-popup.mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip,
-.mapboxgl-popup.mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip {
+.maplibregl-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip,
+.maplibregl-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip {
   border-bottom-color: var(--background);
 }
 
-.mapboxgl-popup.mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,
-.mapboxgl-popup.mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip,
-.mapboxgl-popup.mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip {
+.maplibregl-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip,
+.maplibregl-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip {
   border-top-color: var(--background);
 }
 
-.mapboxgl-popup.mapboxgl-popup-anchor-right .mapboxgl-popup-tip {
+.maplibregl-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
   border-left-color: var(--background);
 }
 
-.mapboxgl-popup.mapboxgl-popup-anchor-left .mapboxgl-popup-tip {
+.maplibregl-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
   border-right-color: var(--background);
 }
 

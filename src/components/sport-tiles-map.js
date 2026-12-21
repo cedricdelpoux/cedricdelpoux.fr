@@ -1,24 +1,24 @@
 "use client"
 
-import "mapbox-gl/dist/mapbox-gl.css"
+import "maplibre-gl/dist/maplibre-gl.css"
 
 import polyline from "@mapbox/polyline"
 import chroma from "chroma-js"
 import {useCallback, useEffect, useMemo, useRef, useState} from "react"
-import {FormattedMessage, useIntl} from "react-intl"
+import {FormattedMessage} from "react-intl"
 import MapGL, {
   FullscreenControl,
   NavigationControl,
   Popup,
   ScaleControl,
-} from "react-map-gl/mapbox"
+} from "react-map-gl/maplibre"
 import {latToY, lngToX} from "strava-tiles/map"
 
 import {mapColors} from "../config/map-colors"
 import {colors, defaultTheme, themes} from "../config/theme"
 import {useCssColor} from "../hooks/use-css-color"
 import {useJson} from "../hooks/use-json"
-import {useSsrLayoutEffect} from "../hooks/use-ssr-layout-effect"
+import {BASEMAP_FLAVOR, getBasemapStyle} from "../utils/basemap"
 import {cn} from "../utils/cn"
 import {
   getCenter,
@@ -143,8 +143,9 @@ export const SportTilesMap = ({
   initialZoomWidth,
   controls,
   fullscreenContainer,
+  onBasemapLoad,
 }) => {
-  const intl = useIntl()
+  const mapStyle = useMemo(() => getBasemapStyle(), [])
   const mapRef = useRef(null)
   const [loadedMap, setLoadedMap] = useState(null)
   // A map removed by a remount (Strict Mode) can still report its load
@@ -207,7 +208,7 @@ export const SportTilesMap = ({
 
     return results ? results.activities.map((activity) => activity.id) : EMPTY
   }, [selectedTile, isShowingAll, tileActivities, tileSelectedIds, results])
-  const encodedTracks = useJson("/tracks.json", showActivities)
+  const encodedTracks = useJson("/tracks.json", showActivities && mapLoaded)
   const tracks = useTracks(encodedTracks, trackIds)
 
   // The declutter may have cut them down to nothing, and the month's new
@@ -363,52 +364,42 @@ export const SportTilesMap = ({
     [selectedTile]
   )
 
-  const [viewState, setViewState] = useState({
-    zoom: initialZoom,
-    longitude: 1.343,
-    latitude: 43.711,
-  })
-
   const containerRef = useRef(null)
-  useSsrLayoutEffect(() => {
-    const width = containerRef.current?.offsetWidth
-    if (!initialZoomWidth || !width || width >= initialZoomWidth) return
 
-    setViewState((state) => ({
-      ...state,
-      zoom: initialZoom + Math.log2(width / initialZoomWidth),
-    }))
-  }, [initialZoom, initialZoomWidth])
+  // Narrow containers zoom out so the same area stays visible
+  const handleLoad = (event) => {
+    const width = containerRef.current?.offsetWidth
+    if (initialZoomWidth && width && width < initialZoomWidth) {
+      event.target.setZoom(initialZoom + Math.log2(width / initialZoomWidth))
+    }
+    setLoadedMap(event.target)
+    onBasemapLoad?.()
+  }
 
   return (
     <View
       ref={containerRef}
+      // Same beige as the basemap, so nothing flashes
+      style={{backgroundColor: BASEMAP_FLAVOR.background}}
       className={cn(
-        "relative h-full w-full overflow-hidden rounded-2 [&_.mapboxgl-ctrl-bottom-left]:hidden",
+        "relative h-full w-full overflow-hidden rounded-2 [&_.maplibregl-ctrl-bottom-left]:hidden",
         withNavigation &&
-          "[&_.mapboxgl-ctrl-group]:bg-background-light [&_.mapboxgl-ctrl-group_button]:hover:bg-primary [&_.mapboxgl-ctrl-group_button+button]:border-t [&_.mapboxgl-ctrl-group_button+button]:border-text [&_.mapboxgl-ctrl-icon]:invert light:[&_.mapboxgl-ctrl-icon]:invert-0",
+          "[&_.maplibregl-ctrl-group]:bg-background-light [&_.maplibregl-ctrl-group_button]:hover:bg-primary [&_.maplibregl-ctrl-group_button+button]:border-t [&_.maplibregl-ctrl-group_button+button]:border-text [&_.maplibregl-ctrl-icon]:invert light:[&_.maplibregl-ctrl-icon]:invert-0",
         className
       )}
     >
       <MapGL
         ref={mapRef}
         style={{width: "100%", height: "100%"}}
-        mapStyle="mapbox://styles/xuopled/cmlopmwg2009x01skbjqg7urz"
-        projection="mercator"
-        mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
-        language={intl.locale}
-        // The camera of the year story is driven by `fitBounds`
-        {...(fitMonth ? {initialViewState: viewState} : {viewState})}
-        onMove={
-          withControls ? (event) => setViewState(event.viewState) : undefined
-        }
+        mapStyle={mapStyle}
+        initialViewState={{zoom: initialZoom, longitude: 1.343, latitude: 43.711}}
         attributionControl={false}
-        onLoad={(event) => setLoadedMap(event.target)}
+        onLoad={handleLoad}
         interactiveLayerIds={showActivities ? INTERACTIVE_LAYER_IDS : undefined}
         onClick={showActivities ? handleActivitiesClick : undefined}
         onContextMenu={showActivities ? handleContextMenu : undefined}
       >
-        {withControls && (
+        {mapLoaded && withControls && (
           <>
             <ScaleControl unit="metric" position="bottom-right" />
             <NavigationControl showCompass showZoom position="top-right" />
@@ -420,7 +411,7 @@ export const SportTilesMap = ({
             />
           </>
         )}
-        {withNavigation && (
+        {mapLoaded && withNavigation && (
           <NavigationControl showCompass showZoom position="bottom-right" />
         )}
         {mapLoaded && controls}

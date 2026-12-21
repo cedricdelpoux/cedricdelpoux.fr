@@ -3,7 +3,7 @@
 import {useEffect, useState} from "react"
 import {createPortal} from "react-dom"
 import {useIntl} from "react-intl"
-import {useMap} from "react-map-gl/mapbox"
+import {useMap} from "react-map-gl/maplibre"
 
 const PlayIcon = () => (
   <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden>
@@ -23,13 +23,13 @@ export const MapPlayControl = ({isPlaying, onClick}) => {
   const [element, setElement] = useState(null)
 
   useEffect(() => {
-    const corner = map?.getContainer().querySelector(".mapboxgl-ctrl-top-right")
+    const corner = map?.getContainer().querySelector(".maplibregl-ctrl-top-right")
 
     if (!corner) return
 
     const group = document.createElement("div")
 
-    group.className = "mapboxgl-ctrl mapboxgl-ctrl-group"
+    group.className = "maplibregl-ctrl maplibregl-ctrl-group"
     corner.prepend(group)
     setElement(group)
 

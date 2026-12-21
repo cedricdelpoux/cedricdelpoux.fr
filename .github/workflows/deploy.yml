@@ -104,6 +104,7 @@ jobs:
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
           GOOGLE_DOCS_TOKEN: ${{ secrets.GOOGLE_DOCS_TOKEN }}
           NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.GATSBY_MAPBOX_TOKEN }}
+          NEXT_PUBLIC_PROTOMAPS_KEY: ${{ vars.PROTOMAPS_KEY }}
           YOUTUBE_TOKEN: ${{ secrets.YOUTUBE_TOKEN }}
           CLOUDINARY_CLOUD: ${{ secrets.CLOUDINARY_CLOUD }}
           CLOUDINARY_KEY: ${{ secrets.CLOUDINARY_KEY }}

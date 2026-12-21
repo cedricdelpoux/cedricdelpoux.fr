@@ -2,9 +2,10 @@
 
 import chroma from "chroma-js"
 import {useEffect, useMemo, useState} from "react"
-import {Layer, Source, useMap} from "react-map-gl/mapbox"
+import {Layer, Source, useMap} from "react-map-gl/maplibre"
 
 import {colors} from "../config/theme"
+import {LABELS_LAYER} from "../utils/basemap"
 import {mapColors} from "../config/map-colors"
 import {useMonthFeatureStates} from "../hooks/use-month-feature-states"
 import {statusAt} from "../utils/tiles-timeline"
@@ -66,7 +67,7 @@ const STUBS_OPACITY = [
   ...ZOOM_STEPS.flatMap((zoom) => [zoom, opacityAt(zoom)]),
 ]
 
-const BEFORE = "departments-border"
+const BEFORE = LABELS_LAYER
 
 const LAYOUT = {"line-join": "round", "line-cap": "round"}
 
@@ -130,7 +131,9 @@ export const SportActivitiesMapLayer = ({
   )
 
   useEffect(() => {
+    // The map is already removed on unmount
     const setReplaced = (replaced) =>
+      map.style &&
       [id, stubsId].forEach((source) => {
         if (!map.getSource(source)) return
 

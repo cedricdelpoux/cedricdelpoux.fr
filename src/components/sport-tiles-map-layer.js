@@ -1,12 +1,13 @@
 "use client"
 
 import {useMemo} from "react"
-import {Layer, Source, useMap} from "react-map-gl/mapbox"
+import {Layer, Source} from "react-map-gl/maplibre"
 import {latToYf, lngToXf, xToLng, yToLat} from "strava-tiles/map"
 import {tileToCoords, tilesToOutline} from "strava-tiles/tiles"
 
 import {mapColors, mapHatches} from "../config/map-colors"
 import {useMonthFeatureStates} from "../hooks/use-month-feature-states"
+import {LABELS_LAYER, ROADS_LAYER} from "../utils/basemap"
 import {getTimelineTiles} from "../utils/tiles-timeline"
 import {getZoomValue} from "../utils/zoom-value"
 
@@ -58,7 +59,7 @@ export const SportTilesMapLayer = ({
             "fill-color": color,
             "fill-opacity": fillOpacity,
           }}
-          beforeId="departments-border"
+          beforeId={ROADS_LAYER}
         />
       )}
       <Layer
@@ -70,7 +71,7 @@ export const SportTilesMapLayer = ({
           "line-width": lineWidth,
           "line-opacity": lineOpacity,
         }}
-        beforeId="departments-border"
+        beforeId={ROADS_LAYER}
       />
     </>
   )
@@ -85,20 +86,8 @@ const byStatus = (status, values, fallback) => [
 
 const squareOutline = (square) => [[tileToCoords(square)]]
 
-const DEFAULT_ANCHOR = "departments-border"
-
-// Anchors the tiles under the roads, boundaries and labels
-const useTilesAnchor = (isEnabled) => {
-  const map = useMap().current?.getMap()
-
-  return useMemo(
-    () =>
-      (isEnabled &&
-        map?.getStyle().layers.find(({id}) => id.startsWith("road"))?.id) ||
-      DEFAULT_ANCHOR,
-    [map, isEnabled]
-  )
-}
+// Anchors the tiles under the roads, or only under the labels
+const useTilesAnchor = (isEnabled) => (isEnabled ? ROADS_LAYER : LABELS_LAYER)
 
 // Filled lighter so the tracks in the same colors stand out
 export const SportTimelineTilesMapLayer = ({

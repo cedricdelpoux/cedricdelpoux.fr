@@ -142,7 +142,7 @@ export const MapTimeline = ({
       <Ruler yearMonths={yearMonths} />
       <View ref={containerRef} className="map-timeline relative">
         {/* Clipped to the map's rounded corners, the track follows them */}
-        <View className="relative overflow-hidden rounded-2 [&_.mapboxgl-ctrl-top-left]:top-[36px] [&_.mapboxgl-ctrl-top-right]:top-[36px]">
+        <View className="relative overflow-hidden rounded-2 [&_.maplibregl-ctrl-top-left]:top-[36px] [&_.maplibregl-ctrl-top-right]:top-[36px]">
           {children}
           {/* `View` animates its background, the fill would lag behind the
               thumb while dragging */}
