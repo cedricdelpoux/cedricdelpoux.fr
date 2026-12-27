@@ -393,6 +393,8 @@ export const SportTilesMap = ({
         style={{width: "100%", height: "100%"}}
         mapStyle={mapStyle}
         initialViewState={{zoom: initialZoom, longitude: 1.343, latitude: 43.711}}
+        // Fixed on the home page, free with the controls or the year story
+        interactive={Boolean(withControls || fitMonth)}
         attributionControl={false}
         onLoad={handleLoad}
         interactiveLayerIds={showActivities ? INTERACTIVE_LAYER_IDS : undefined}
