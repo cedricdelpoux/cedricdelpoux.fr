@@ -2,6 +2,7 @@ import {Quicksand} from "next/font/google"
 
 import "../../app/globals.css"
 import {Footer} from "../components/footer"
+import {GoatCounter} from "../components/goatcounter"
 import {Header} from "../components/header"
 import {SvgDefs} from "../components/svg-defs"
 import {getMenu} from "../utils/menu"
@@ -35,6 +36,7 @@ export const RootLayout = async ({locale, children}) => {
           </div>
           <Footer menu={menu} locale={locale} translations={translations} />
         </Intl>
+        <GoatCounter />
       </body>
     </html>
   )

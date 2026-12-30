@@ -1,4 +1,5 @@
 import "../../app/globals.css"
+import {GoatCounter} from "../components/goatcounter"
 import {SvgDefs} from "../components/svg-defs"
 import {Intl} from "./intl"
 import {quicksand} from "./root"
@@ -10,6 +11,7 @@ export const BlankLayout = ({children}) => (
         <SvgDefs />
         {children}
       </Intl>
+      <GoatCounter />
     </body>
   </html>
 )
