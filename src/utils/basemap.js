@@ -217,6 +217,9 @@ const setupProtocol = () => {
 
 // MapLibre needs absolute URLs for fonts and icons
 export const getBasemapStyle = () => {
+  // Maps are also prerendered on the server
+  if (typeof window === "undefined") return
+
   setupWorker()
   setupProtocol()
   const assets = `${window.location.origin}/basemap-assets`
