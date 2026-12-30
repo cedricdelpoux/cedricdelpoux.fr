@@ -1,4 +1,4 @@
-import Image from "next/image"
+import Image, {getImageProps} from "next/image"
 import Zoom from "react-medium-image-zoom"
 import "react-medium-image-zoom/dist/styles.css"
 
@@ -11,10 +11,23 @@ export const MdxImage = async ({src, alt, title}) => {
 
   const {width, height} = await getImageSize(src)
 
-  // The zoomed image is the original file, larger than the 1000px of the page
+  const {props} = getImageProps({
+    src,
+    alt: alt || "",
+    width,
+    height,
+    sizes: "100vw",
+  })
+  const zoomImg = {
+    src: props.src,
+    srcSet: props.srcSet,
+    sizes: props.sizes,
+    alt: props.alt,
+  }
+
   return (
     <figure className="m-0 my-2">
-      <Zoom zoomImg={{src, alt: alt || ""}}>
+      <Zoom zoomImg={zoomImg}>
         <Image
           src={src}
           alt={alt || ""}

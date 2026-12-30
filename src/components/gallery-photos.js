@@ -1,5 +1,6 @@
 "use client"
 
+import Image, {getImageProps} from "next/image"
 import {useEffect, useState} from "react"
 import Zoom from "react-medium-image-zoom"
 import {RowsPhotoAlbum} from "react-photo-album"
@@ -40,6 +41,12 @@ const useSizedPhotos = (photos) => {
   return sized.filter((photo) => photo.width)
 }
 
+const getZoomImg = ({src, width, height}, alt) => {
+  if (!src.startsWith("/")) return {src, alt}
+  const {props} = getImageProps({src, alt, width, height, sizes: "100vw"})
+  return {src: props.src, srcSet: props.srcSet, sizes: props.sizes, alt}
+}
+
 export const GalleryPhotos = ({photos, targetRowHeight = 250}) => {
   const sizedPhotos = useSizedPhotos(photos)
 
@@ -55,19 +62,24 @@ export const GalleryPhotos = ({photos, targetRowHeight = 250}) => {
       }
       defaultContainerWidth={800}
       render={{
-        image: ({alt, title, sizes, className, style}, {photo}) => (
-          <Zoom zoomImg={{src: photo.src, alt}}>
-            <img
-              className={className}
-              style={style}
-              src={photo.src}
-              sizes={sizes}
-              alt={alt}
-              title={title}
-              loading="lazy"
-            />
-          </Zoom>
-        ),
+        image: ({alt, title, sizes, className, style}, {photo}) => {
+          const Img = photo.src.startsWith("/") ? Image : "img"
+          return (
+            <Zoom zoomImg={getZoomImg(photo, alt)}>
+              <Img
+                className={className}
+                style={style}
+                src={photo.src}
+                width={photo.width}
+                height={photo.height}
+                sizes={sizes}
+                alt={alt}
+                title={title}
+                loading="lazy"
+              />
+            </Zoom>
+          )
+        },
       }}
     />
   )
