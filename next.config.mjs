@@ -25,7 +25,7 @@ const withDocs = (config) =>
     extension: "mdx",
     // The documents deliberately embed live components (<View />, <Avatar />)
     escapeMdxSyntax: false,
-    imagesOptions: {width: 1600, height: 800},
+    imagesOptions: {width: 1600, height: 800, format: "jpeg"},
   })
 
 // withStrava goes inside: the declutter and the tiles read what it syncs
