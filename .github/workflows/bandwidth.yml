@@ -1,0 +1,47 @@
+name: Bandwidth
+
+on:
+  # The free plan suspends every project once the monthly bandwidth is used up
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  bandwidth:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      # A failed job is what makes GitHub send the warning email
+      - name: Check the Netlify bandwidth
+        run: |
+          if ! response=$(curl -sS --fail --retry 3 --max-time 30 \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            https://api.netlify.com/api/v1/accounts/cedric-delpoux/bandwidth); then
+            echo "::error::Could not check the bandwidth: the Netlify request failed"
+            exit 1
+          fi
+
+          values=$(jq -r '
+            def gib: . / 1073741824 * 100 | round / 100;
+            select((.used | type) == "number" and (.included | type) == "number")
+            | (now | gmtime) as [$year, $month, $day]
+            | ([$year, $month + 1, 0, 0, 0, 0, 0, 0] | mktime | gmtime | .[2]) as $days
+            | ([10, 50 * $day / $days] | max * 1073741824) as $allowed
+            | "\(.used | gib) \($allowed | gib) \(.included | gib) \(.used > $allowed)"
+          ' <<< "$response") || values=""
+          if [ -z "$values" ]; then
+            echo "::error::Could not check the bandwidth: no used or included field in the Netlify response"
+            exit 1
+          fi
+
+          read -r used allowed included over <<< "$values"
+          echo "Used: $used GiB, allowed today: $allowed GiB, included: $included GiB" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$over" = "true" ]; then
+            echo "::error::Bandwidth over pace: $used GiB used, $allowed GiB allowed today"
+            exit 1
+          fi
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
