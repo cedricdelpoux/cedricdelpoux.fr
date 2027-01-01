@@ -3,7 +3,7 @@ name: Bandwidth
 on:
   # The free plan suspends every project once the monthly bandwidth is used up
   schedule:
-    - cron: "0 7 * * *"
+    - cron: "0 9 * * *"
   workflow_dispatch:
 
 jobs:
@@ -23,22 +23,38 @@ jobs:
             exit 1
           fi
 
-          values=$(jq -r '
+          # Netlify's billing month follows US Pacific time
+          read -r month day <<< "$(TZ=America/Los_Angeles date '+%Y-%m %-d')"
+
+          values=$(jq -r --arg month "$month" --argjson day "$day" '
             def gib: . / 1073741824 * 100 | round / 100;
-            select((.used | type) == "number" and (.included | type) == "number")
-            | (now | gmtime) as [$year, $month, $day]
-            | ([$year, $month + 1, 0, 0, 0, 0, 0, 0] | mktime | gmtime | .[2]) as $days
+            def isdate: type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}");
+            select((.used | type) == "number" and (.included | type) == "number"
+              and (.period_start_date | isdate) and (.period_end_date | isdate))
+            | ($month | split("-") | map(tonumber)) as [$y, $m]
+            | ([$y, $m, 0, 0, 0, 0, 0, 0] | mktime | gmtime | .[2]) as $days
             | ([10, 50 * $day / $days] | max * 1073741824) as $allowed
-            | "\(.used | gib) \($allowed | gib) \(.included | gib) \(.used > $allowed)"
+            | "\(.used | gib) \($allowed | gib) \(.included | gib) \(.used > $allowed) \(.period_start_date) \(.period_end_date)"
           ' <<< "$response") || values=""
           if [ -z "$values" ]; then
-            echo "::error::Could not check the bandwidth: no used or included field in the Netlify response"
+            echo "::error::Could not check the bandwidth: missing or malformed field in the Netlify response"
             exit 1
           fi
 
-          read -r used allowed included over <<< "$values"
-          echo "Used: $used GiB, allowed today: $allowed GiB, included: $included GiB" |
+          read -r used allowed included over start end <<< "$values"
+          echo "Used: $used GiB, allowed today: $allowed GiB, included: $included GiB, period: $start to $end" |
             tee -a "$GITHUB_STEP_SUMMARY"
+
+          # Early in the month, the API may still return the previous period
+          if [ "${start:0:7}" != "$month" ]; then
+            if [ "$day" -le 2 ]; then
+              echo "::notice::Netlify still returns the previous period, nothing to compare yet"
+              exit 0
+            fi
+            echo "::error::Stale bandwidth figure: the period started on $start, the current month is $month"
+            exit 1
+          fi
+
           if [ "$over" = "true" ]; then
             echo "::error::Bandwidth over pace: $used GiB used, $allowed GiB allowed today"
             exit 1
