@@ -3,12 +3,10 @@
 import {useCallback, useEffect, useMemo, useState} from "react"
 
 import {useJson} from "../hooks/use-json"
-import {BASEMAP_FLAVOR} from "../utils/basemap"
 import {getMonthlyTiles} from "../utils/tiles-timeline"
 import {MapPlayControl} from "./map-play-control"
 import {MapTimeline} from "./map-timeline"
 import {SportTilesMap} from "./sport-tiles-map"
-import {View} from "./view"
 
 const STEP_DURATION_MS = 500
 
@@ -17,10 +15,10 @@ const EMPTY = []
 const MAP_CLASS_NAME = "h-[75svh] s:aspect-[20/10] s:h-auto"
 
 export const SportMapTimeline = ({yearMonths}) => {
-  // Parsing waits for the basemap so it does not delay it
-  const [isBasemapLoaded, setIsBasemapLoaded] = useState(false)
-  const activities = useJson("/map-activities.json", isBasemapLoaded)
-  const tilesTimeline = useJson("/tiles-timeline.json", isBasemapLoaded)
+  // Parsing waits for the map so it does not delay it
+  const [isMapLoaded, setIsMapLoaded] = useState(false)
+  const activities = useJson("/map-activities.json", isMapLoaded)
+  const tilesTimeline = useJson("/tiles-timeline.json", isMapLoaded)
   const monthly = useMemo(
     () => tilesTimeline && getMonthlyTiles(tilesTimeline),
     [tilesTimeline]
@@ -29,11 +27,7 @@ export const SportMapTimeline = ({yearMonths}) => {
   const lastIndex = Math.max(0, yearMonths.length - 1)
   const [monthIndex, setMonthIndex] = useState(lastIndex)
   const [isPlaying, setIsPlaying] = useState(false)
-  // The basemap needs `window`
-  const [isMounted, setIsMounted] = useState(false)
   const [timelineElement, setTimelineElement] = useState(null)
-
-  useEffect(() => setIsMounted(true), [])
 
   useEffect(() => {
     if (!isPlaying) return
@@ -61,7 +55,7 @@ export const SportMapTimeline = ({yearMonths}) => {
   }, [])
 
   const isDataLoaded = !!(activities && monthly)
-  const map = isMounted ? (
+  const map = (
     <SportTilesMap
       activities={activities || EMPTY}
       monthly={monthly || EMPTY}
@@ -70,7 +64,7 @@ export const SportMapTimeline = ({yearMonths}) => {
       showTiles={isDataLoaded}
       withControls
       fullscreenContainer={timelineElement}
-      onBasemapLoad={() => setIsBasemapLoaded(true)}
+      onMapLoad={() => setIsMapLoaded(true)}
       controls={
         yearMonths.length > 1 && (
           <MapPlayControl isPlaying={isPlaying} onClick={togglePlaying} />
@@ -78,11 +72,6 @@ export const SportMapTimeline = ({yearMonths}) => {
       }
       initialZoomWidth={1000}
       className={MAP_CLASS_NAME}
-    />
-  ) : (
-    <View
-      className={MAP_CLASS_NAME}
-      style={{backgroundColor: BASEMAP_FLAVOR.background}}
     />
   )
 

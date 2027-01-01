@@ -2,10 +2,10 @@
 
 import chroma from "chroma-js"
 import {useEffect, useMemo, useState} from "react"
-import {Layer, Source, useMap} from "react-map-gl/maplibre"
+import {Layer, Source, useMap} from "react-map-gl/mapbox"
 
 import {colors} from "../config/theme"
-import {LABELS_LAYER} from "../utils/basemap"
+import {LABELS_LAYER} from "../config/map-style"
 import {mapColors} from "../config/map-colors"
 import {useMonthFeatureStates} from "../hooks/use-month-feature-states"
 import {statusAt} from "../utils/tiles-timeline"

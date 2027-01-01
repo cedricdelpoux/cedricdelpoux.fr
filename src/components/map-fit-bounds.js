@@ -1,5 +1,5 @@
 import {useEffect} from "react"
-import {useMap} from "react-map-gl/maplibre"
+import {useMap} from "react-map-gl/mapbox"
 
 export const MapFitBounds = ({
   bounds,

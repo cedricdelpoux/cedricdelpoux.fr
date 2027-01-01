@@ -1,13 +1,13 @@
 "use client"
 
 import {useMemo} from "react"
-import {Layer, Source} from "react-map-gl/maplibre"
+import {Layer, Source} from "react-map-gl/mapbox"
 import {latToYf, lngToXf, xToLng, yToLat} from "strava-tiles/map"
 import {tileToCoords, tilesToOutline} from "strava-tiles/tiles"
 
 import {mapColors, mapHatches} from "../config/map-colors"
 import {useMonthFeatureStates} from "../hooks/use-month-feature-states"
-import {LABELS_LAYER, ROADS_LAYER} from "../utils/basemap"
+import {LABELS_LAYER, ROADS_LAYER} from "../config/map-style"
 import {getTimelineTiles} from "../utils/tiles-timeline"
 import {getZoomValue} from "../utils/zoom-value"
 

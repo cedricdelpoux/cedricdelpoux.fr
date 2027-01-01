@@ -15,4 +15,3 @@ public/google-docs
 public/youtube
 report.*.json
 .activity-images
-public/maplibre-gl-worker-*.mjs

@@ -1,5 +1,5 @@
 import {useEffect, useRef} from "react"
-import {useMap} from "react-map-gl/maplibre"
+import {useMap} from "react-map-gl/mapbox"
 
 // A feature state is only a paint change, the map worker doesn't rebuild its
 // tiles. Only the months between the previous one and the new one change.

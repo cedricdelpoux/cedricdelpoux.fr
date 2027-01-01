@@ -1,24 +1,24 @@
 "use client"
 
-import "maplibre-gl/dist/maplibre-gl.css"
+import "mapbox-gl/dist/mapbox-gl.css"
 
 import polyline from "@mapbox/polyline"
 import chroma from "chroma-js"
 import {useCallback, useEffect, useMemo, useRef, useState} from "react"
-import {FormattedMessage} from "react-intl"
+import {FormattedMessage, useIntl} from "react-intl"
 import MapGL, {
   FullscreenControl,
   NavigationControl,
   Popup,
   ScaleControl,
-} from "react-map-gl/maplibre"
+} from "react-map-gl/mapbox"
 import {latToY, lngToX} from "strava-tiles/map"
 
 import {mapColors} from "../config/map-colors"
+import {MAP_BACKGROUND, MAP_STYLE} from "../config/map-style"
 import {colors, defaultTheme, themes} from "../config/theme"
 import {useCssColor} from "../hooks/use-css-color"
 import {useJson} from "../hooks/use-json"
-import {BASEMAP_FLAVOR, getBasemapStyle} from "../utils/basemap"
 import {cn} from "../utils/cn"
 import {
   getCenter,
@@ -143,9 +143,9 @@ export const SportTilesMap = ({
   initialZoomWidth,
   controls,
   fullscreenContainer,
-  onBasemapLoad,
+  onMapLoad,
 }) => {
-  const mapStyle = useMemo(() => getBasemapStyle(), [])
+  const intl = useIntl()
   const mapRef = useRef(null)
   const [loadedMap, setLoadedMap] = useState(null)
   // A map removed by a remount (Strict Mode) can still report its load
@@ -373,25 +373,28 @@ export const SportTilesMap = ({
       event.target.setZoom(initialZoom + Math.log2(width / initialZoomWidth))
     }
     setLoadedMap(event.target)
-    onBasemapLoad?.()
+    onMapLoad?.()
   }
 
   return (
     <View
       ref={containerRef}
-      // Same beige as the basemap, so nothing flashes
-      style={{backgroundColor: BASEMAP_FLAVOR.background}}
+      // Same color as the map, so nothing flashes
+      style={{backgroundColor: MAP_BACKGROUND}}
       className={cn(
-        "relative h-full w-full overflow-hidden rounded-2 [&_.maplibregl-ctrl-bottom-left]:hidden",
+        "relative h-full w-full overflow-hidden rounded-2 [&_.mapboxgl-ctrl-bottom-left]:hidden",
         withNavigation &&
-          "[&_.maplibregl-ctrl-group]:bg-background-light [&_.maplibregl-ctrl-group_button]:hover:bg-primary [&_.maplibregl-ctrl-group_button+button]:border-t [&_.maplibregl-ctrl-group_button+button]:border-text [&_.maplibregl-ctrl-icon]:invert light:[&_.maplibregl-ctrl-icon]:invert-0",
+          "[&_.mapboxgl-ctrl-group]:bg-background-light [&_.mapboxgl-ctrl-group_button]:hover:bg-primary [&_.mapboxgl-ctrl-group_button+button]:border-t [&_.mapboxgl-ctrl-group_button+button]:border-text [&_.mapboxgl-ctrl-icon]:invert light:[&_.mapboxgl-ctrl-icon]:invert-0",
         className
       )}
     >
       <MapGL
         ref={mapRef}
         style={{width: "100%", height: "100%"}}
-        mapStyle={mapStyle}
+        mapStyle={MAP_STYLE}
+        projection="mercator"
+        mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
+        language={intl.locale}
         initialViewState={{zoom: initialZoom, longitude: 1.343, latitude: 43.711}}
         // Fixed on the home page, free with the controls or the year story
         interactive={Boolean(withControls || fitMonth)}
